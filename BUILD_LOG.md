@@ -313,3 +313,35 @@ Live KV evidence (fictional labelled test volunteer):
 Still unproven/Francis-only: signing keys + staff passcodes pasted by
 Francis (staff/sign/collect/verify live after that), one real model
 request (Otari key), live page-check P1-P6 from a non-VM network.
+
+## 2026-12-20 — production secrets pasted by Francis, verified live
+
+Francis generated the four charity key pairs in his own browser (keys
+never in chat/repo) and pasted Production env per charity project:
+ERANOS_SIGNING_PRIVATE_KEY, ERANOS_SIGNING_PUBLIC_KEY,
+ERANOS_SIGNING_KID, ERANOS_SIGNING_VALID_FROM, ERANOS_STAFF_PASSCODE.
+Verified via Vercel connector, names/targets only (sensitive values
+return empty; none read): all 5 present, production, all 4 projects.
+
+Redeployed all 4 charities, READY: riverside
+dpl_7XAY5tHrXzbcPpw6bJcjAyZaKTcj, paws dpl_D73BVkcPJxNk2FRoeLAsmb2Dh7kk,
+pagemates dpl_BhfeGMSgHqrTiJ2PXfpk9e9EYCuJ, commons
+dpl_38kXfrE7A7SDmHVBYSx6q24F3W5u.
+
+Live checks per charity (all PASS): origin 200 (app, no login wall);
+`/.well-known/eranos-signing-key.json` 200 CORS `*`, kid 2026-12,
+valid_from 2026-12-20, alg Ed25519, 32-byte public key; `/api/shifts`
+200 CORS `*` sample:true, 3 rolling seed shifts; unauthenticated
+`GET /api/staff/bookings` 401 "Staff sign-in required."; empty-body
+`POST /api/staff/login` 401 "Wrong passcode." (passcode not guessed).
+
+Public key fingerprints (sha256 of raw key, first 16 hex):
+- riverside-foodbank 7b63 b229 d089 a9ed
+- paws-shelter fa58 e09f 78da feb3
+- pagemates 4267 8d4c 9206 1ea9
+- commons-garden d83a d097 b93d de90
+
+Not yet proven: private/public pair match + signing live (needs
+Francis staff sign-in: mark attended, sign, collect, verify; also
+delete the two KV TEST bookings). Then real model request (Otari),
+live page-check P1-P6 from non-VM network.

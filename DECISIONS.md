@@ -290,3 +290,7 @@ Francis chose **Vercel + govmind.xyz, build host-agnostic** over Netlify-everywh
 - Last-place atomicity on live KV not tested: it would fill a seed
   shift with test bookings. Proven locally (file store, 8 concurrent
   for 1 place); KV adapter uses Lua compare-and-set.
+- Production signing keys + staff passcodes set by Francis 2026-12-20
+  (browser-generated, pasted into Vercel Production env, never in
+  chat/repo). All 4 key docs live, kid 2026-12; fingerprints in
+  BUILD_LOG. Pair-match/signing proof awaits his staff sign-in.
