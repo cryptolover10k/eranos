@@ -1,0 +1,104 @@
+{
+  "slug": "riverside-foodbank",
+  "name": "Riverside Food Bank",
+  "sample": true,
+  "origin": "https://riverside-foodbank.govmind.xyz",
+  "volunteerOrigin": "https://eranos.govmind.xyz",
+  "devVolunteerOrigin": "http://127.0.0.1:8090",
+  "network": "riverside_foodbank_desk",
+  "frontAgent": "riverside_foodbank_desk_assistant",
+  "bookingPrefix": "RFB",
+  "address": "14 Mill Lane, Riverside",
+  "lat": 51.512,
+  "lng": -0.118,
+  "contact": "volunteer@riverside-foodbank.example",
+  "tagline": "Give an hour where it counts.",
+  "about": "Riverside Food Bank packs and delivers weekend food parcels for local families. Fictional sample charity.",
+  "whatToBring": [
+    "Closed-toe shoes",
+    "A water bottle"
+  ],
+  "accent": "#B9472A",
+  "monogram": "R",
+  "seedShifts": [
+    {
+      "slug": "kitchen-prep",
+      "title": "Saturday kitchen prep",
+      "description": "Wash, chop and portion vegetables for the weekend kitchen.",
+      "weekday": 6,
+      "startTime": "09:00",
+      "endTime": "12:00",
+      "spots": 6,
+      "skills": [
+        "cooking"
+      ],
+      "requirements": [
+        {
+          "type": "min_age",
+          "value": 18,
+          "label": "18 or over"
+        },
+        {
+          "type": "certificate",
+          "value": "food_hygiene_l2",
+          "label": "Food hygiene level 2"
+        },
+        {
+          "type": "note",
+          "value": "closed_toe_shoes",
+          "label": "Bring closed-toe shoes"
+        }
+      ]
+    },
+    {
+      "slug": "warehouse-lifting",
+      "title": "Warehouse crate stacking",
+      "description": "Stack and move food crates in the warehouse.",
+      "weekday": 6,
+      "startTime": "13:00",
+      "endTime": "16:00",
+      "spots": 4,
+      "skills": [
+        "lifting",
+        "warehouse"
+      ],
+      "requirements": [
+        {
+          "type": "min_age",
+          "value": 18,
+          "label": "18 or over"
+        },
+        {
+          "type": "max_lift_kg",
+          "value": 20,
+          "label": "Able to lift 20 kg crates"
+        }
+      ]
+    },
+    {
+      "slug": "welcome-desk",
+      "title": "Welcome desk and induction",
+      "description": "Greet families and help with parcel choices. Induction on the day.",
+      "weekday": 0,
+      "startTime": "10:00",
+      "endTime": "13:00",
+      "spots": 3,
+      "skills": [
+        "welcoming",
+        "languages"
+      ],
+      "requirements": [
+        {
+          "type": "induction",
+          "value": "on_day",
+          "label": "Induction on the day"
+        },
+        {
+          "type": "language",
+          "value": "en",
+          "label": "English"
+        }
+      ]
+    }
+  ]
+}

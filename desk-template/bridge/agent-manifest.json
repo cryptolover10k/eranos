@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "sample_charity_desk"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

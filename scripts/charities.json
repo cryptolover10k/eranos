@@ -1,0 +1,353 @@
+[
+ {
+  "slug": "riverside-foodbank",
+  "name": "Riverside Food Bank",
+  "network": "riverside_foodbank_desk",
+  "frontAgent": "riverside_foodbank_desk_assistant",
+  "bookingPrefix": "RFB",
+  "address": "14 Mill Lane, Riverside",
+  "lat": 51.512,
+  "lng": -0.118,
+  "contact": "volunteer@riverside-foodbank.example",
+  "tagline": "Give an hour where it counts.",
+  "about": "Riverside Food Bank packs and delivers weekend food parcels for local families. Fictional sample charity.",
+  "whatToBring": [
+   "Closed-toe shoes",
+   "A water bottle"
+  ],
+  "accent": "#B9472A",
+  "monogram": "R",
+  "devPort": 8091,
+  "devHost": "127.0.0.1",
+  "seedShifts": [
+   {
+    "slug": "kitchen-prep",
+    "title": "Saturday kitchen prep",
+    "description": "Wash, chop and portion vegetables for the weekend kitchen.",
+    "weekday": 6,
+    "startTime": "09:00",
+    "endTime": "12:00",
+    "spots": 6,
+    "skills": [
+     "cooking"
+    ],
+    "requirements": [
+     {
+      "type": "min_age",
+      "value": 18,
+      "label": "18 or over"
+     },
+     {
+      "type": "certificate",
+      "value": "food_hygiene_l2",
+      "label": "Food hygiene level 2"
+     },
+     {
+      "type": "note",
+      "value": "closed_toe_shoes",
+      "label": "Bring closed-toe shoes"
+     }
+    ]
+   },
+   {
+    "slug": "warehouse-lifting",
+    "title": "Warehouse crate stacking",
+    "description": "Stack and move food crates in the warehouse.",
+    "weekday": 6,
+    "startTime": "13:00",
+    "endTime": "16:00",
+    "spots": 4,
+    "skills": [
+     "lifting",
+     "warehouse"
+    ],
+    "requirements": [
+     {
+      "type": "min_age",
+      "value": 18,
+      "label": "18 or over"
+     },
+     {
+      "type": "max_lift_kg",
+      "value": 20,
+      "label": "Able to lift 20 kg crates"
+     }
+    ]
+   },
+   {
+    "slug": "welcome-desk",
+    "title": "Welcome desk and induction",
+    "description": "Greet families and help with parcel choices. Induction on the day.",
+    "weekday": 0,
+    "startTime": "10:00",
+    "endTime": "13:00",
+    "spots": 3,
+    "skills": [
+     "welcoming",
+     "languages"
+    ],
+    "requirements": [
+     {
+      "type": "induction",
+      "value": "on_day",
+      "label": "Induction on the day"
+     },
+     {
+      "type": "language",
+      "value": "en",
+      "label": "English"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "paws-shelter",
+  "name": "Paws Shelter",
+  "network": "paws_shelter_desk",
+  "frontAgent": "paws_shelter_desk_assistant",
+  "bookingPrefix": "PAW",
+  "address": "2 Kennel Yard, Northgate",
+  "lat": 51.53,
+  "lng": -0.1,
+  "contact": "help@paws-shelter.example",
+  "tagline": "An hour of care for animals waiting for homes.",
+  "about": "Paws Shelter looks after rescued dogs and cats. Fictional sample charity.",
+  "whatToBring": [
+   "Clothes that can get muddy",
+   "Sturdy shoes"
+  ],
+  "accent": "#2A4D40",
+  "monogram": "P",
+  "devPort": 8092,
+  "devHost": "localhost",
+  "seedShifts": [
+   {
+    "slug": "dog-walking",
+    "title": "Morning dog walking",
+    "description": "Walk shelter dogs in pairs around the park.",
+    "weekday": 6,
+    "startTime": "08:00",
+    "endTime": "10:00",
+    "spots": 8,
+    "skills": [
+     "dog walking",
+     "animals"
+    ],
+    "requirements": [
+     {
+      "type": "min_age",
+      "value": 18,
+      "label": "18 or over"
+     },
+     {
+      "type": "induction",
+      "value": "on_day",
+      "label": "Induction on the day"
+     }
+    ]
+   },
+   {
+    "slug": "kennel-cleaning",
+    "title": "Kennel cleaning crew",
+    "description": "Clean and refresh kennels before visitors arrive.",
+    "weekday": 0,
+    "startTime": "09:00",
+    "endTime": "11:00",
+    "spots": 5,
+    "skills": [
+     "cleaning",
+     "animals"
+    ],
+    "requirements": [
+     {
+      "type": "max_lift_kg",
+      "value": 15,
+      "label": "Able to lift 15 kg feed sacks"
+     }
+    ]
+   },
+   {
+    "slug": "cat-socialising",
+    "title": "Cat socialising hour",
+    "description": "Sit with shy cats and help them trust people again.",
+    "weekday": 3,
+    "startTime": "14:00",
+    "endTime": "15:00",
+    "spots": 4,
+    "skills": [
+     "animals"
+    ],
+    "requirements": [
+     {
+      "type": "min_age",
+      "value": 16,
+      "label": "16 or over"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "pagemates",
+  "name": "Pagemates",
+  "network": "pagemates_desk",
+  "frontAgent": "pagemates_desk_assistant",
+  "bookingPrefix": "PAG",
+  "address": "7 Library Steps, Old Town",
+  "lat": 51.52,
+  "lng": -0.09,
+  "contact": "read@pagemates.example",
+  "tagline": "Read with a child. Change a week.",
+  "about": "Pagemates pairs volunteer readers with primary-school children. Fictional sample charity.",
+  "whatToBring": [
+   "Photo ID for the school office"
+  ],
+  "accent": "#8A5A1F",
+  "monogram": "P",
+  "devPort": 8093,
+  "devHost": "::1",
+  "seedShifts": [
+   {
+    "slug": "reading-with-kids",
+    "title": "Reading with kids",
+    "description": "One-to-one reading practice with a primary-school child.",
+    "weekday": 2,
+    "startTime": "15:30",
+    "endTime": "17:00",
+    "spots": 10,
+    "skills": [
+     "reading with kids",
+     "reading"
+    ],
+    "requirements": [
+     {
+      "type": "certificate",
+      "value": "dbs_enhanced",
+      "label": "Enhanced DBS check"
+     },
+     {
+      "type": "min_age",
+      "value": 18,
+      "label": "18 or over"
+     }
+    ]
+   },
+   {
+    "slug": "homework-club",
+    "title": "Homework club helper",
+    "description": "Help with homework and board games after school.",
+    "weekday": 4,
+    "startTime": "15:30",
+    "endTime": "17:30",
+    "spots": 6,
+    "skills": [
+     "homework",
+     "reading"
+    ],
+    "requirements": [
+     {
+      "type": "certificate",
+      "value": "dbs_basic",
+      "label": "Basic DBS check"
+     }
+    ]
+   },
+   {
+    "slug": "book-sorting",
+    "title": "Book sorting morning",
+    "description": "Sort donated books for school libraries.",
+    "weekday": 6,
+    "startTime": "10:00",
+    "endTime": "12:00",
+    "spots": 6,
+    "skills": [
+     "sorting",
+     "books"
+    ],
+    "requirements": [
+     {
+      "type": "max_lift_kg",
+      "value": 5,
+      "label": "Able to lift 5 kg book boxes"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "slug": "commons-garden",
+  "name": "Commons Garden",
+  "network": "commons_garden_desk",
+  "frontAgent": "commons_garden_desk_assistant",
+  "bookingPrefix": "GAR",
+  "address": "Commons Garden, East Field",
+  "lat": 51.5,
+  "lng": -0.13,
+  "contact": "grow@commons-garden.example",
+  "tagline": "Grow food with your neighbours.",
+  "about": "Commons Garden is a community growing space. Fictional sample charity.",
+  "whatToBring": [
+   "Gloves if you have them",
+   "Weatherproof shoes"
+  ],
+  "accent": "#2E7A57",
+  "monogram": "G",
+  "devPort": 8094,
+  "devHost": "localhost",
+  "seedShifts": [
+   {
+    "slug": "seed-sowing",
+    "title": "Seed sowing session",
+    "description": "Sow trays of vegetables for the spring beds.",
+    "weekday": 6,
+    "startTime": "10:00",
+    "endTime": "12:00",
+    "spots": 12,
+    "skills": [
+     "gardening"
+    ],
+    "requirements": []
+   },
+   {
+    "slug": "bed-digging",
+    "title": "Bed digging crew",
+    "description": "Dig and compost the new raised beds.",
+    "weekday": 0,
+    "startTime": "09:00",
+    "endTime": "12:00",
+    "spots": 8,
+    "skills": [
+     "gardening",
+     "lifting"
+    ],
+    "requirements": [
+     {
+      "type": "max_lift_kg",
+      "value": 25,
+      "label": "Able to lift 25 kg compost bags"
+     }
+    ]
+   },
+   {
+    "slug": "tool-delivery",
+    "title": "Tool delivery round",
+    "description": "Deliver tools and seedlings to satellite plots.",
+    "weekday": 5,
+    "startTime": "13:00",
+    "endTime": "15:00",
+    "spots": 2,
+    "skills": [
+     "driving"
+    ],
+    "requirements": [
+     {
+      "type": "licence",
+      "value": "driving_licence",
+      "label": "Driving licence"
+     }
+    ]
+   }
+  ]
+ }
+]

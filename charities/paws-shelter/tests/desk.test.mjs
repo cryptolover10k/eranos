@@ -1,0 +1,168 @@
+import assert from "node:assert/strict";
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { canonicalJson } from "../lib/canonical.mjs";
+import { createDesk } from "../lib/desk.mjs";
+import { createHandler } from "../lib/http.mjs";
+import { generateKeyPair, keyDocument, verifyEnvelope } from "../lib/signing.mjs";
+import { FileStore, MemoryStore } from "../lib/store.mjs";
+
+const config = {
+  slug: "test-charity",
+  name: "Test Charity",
+  sample: true,
+  origin: "https://test-charity.example",
+  address: "1 Test Lane",
+  lat: 51.5,
+  lng: -0.12,
+  contact: "volunteer@test.example",
+  bookingPrefix: "TST",
+  seedShifts: [
+    {
+      slug: "kitchen-prep", title: "Saturday kitchen prep", description: "Prep.",
+      weekday: 6, startTime: "09:00", endTime: "12:00", spots: 1,
+      skills: ["cooking"],
+      requirements: [{ type: "min_age", value: 18, label: "18 or over" }],
+    },
+  ],
+};
+
+function makeDesk(store = new MemoryStore()) {
+  const keys = generateKeyPair();
+  const env = {
+    ERANOS_SIGNING_PRIVATE_KEY: keys.privateKeyPkcs8,
+    ERANOS_SIGNING_PUBLIC_KEY: keys.publicKeyRaw,
+    ERANOS_SIGNING_KID: "2026-12",
+    ERANOS_STAFF_PASSCODE: "test-passcode",
+  };
+  return { desk: createDesk({ store, config, env }), env, keys };
+}
+
+test("canonical JSON is key-order independent and stable", () => {
+  assert.equal(canonicalJson({ b: 1, a: { d: [2, 3], c: "x" } }), '{"a":{"c":"x","d":[2,3]},"b":1}');
+  assert.equal(canonicalJson({ hours: 3.0 }), '{"hours":3}');
+});
+
+test("seed shifts materialise in the future with public fields", async () => {
+  const { desk } = makeDesk();
+  const out = await desk.listShifts();
+  assert.equal(out.shifts.length, 1);
+  assert.ok(new Date(out.shifts[0].end) > new Date());
+  assert.equal(out.shifts[0].placesLeft, 1);
+  assert.equal(out.sample, true);
+});
+
+test("sign-up is idempotent on requestId and refuses when full", async () => {
+  const { desk } = makeDesk();
+  const [shift] = (await desk.listShifts()).shifts;
+  const a = await desk.signUp({ shiftId: shift.id, name: "Ada Okafor", phone: "07700900123", requestId: "req-1" });
+  assert.equal(a.ok, true);
+  const again = await desk.signUp({ shiftId: shift.id, name: "Ada Okafor", phone: "07700900123", requestId: "req-1" });
+  assert.equal(again.ok, true);
+  assert.equal(again.bookingId, a.bookingId);
+  assert.equal(again.duplicate, true);
+  const other = await desk.signUp({ shiftId: shift.id, name: "Ben", phone: "07700900456", requestId: "req-2" });
+  assert.equal(other.ok, false);
+  assert.match(other.reason, /full/);
+  const state = await desk.staffState();
+  assert.equal(state.bookings.length, 1);
+});
+
+test("concurrent sign-ups cannot both take the last spot (file store)", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "eranos-"));
+  const { desk } = makeDesk(new FileStore(join(dir, "state.json")));
+  const [shift] = (await desk.listShifts()).shifts;
+  const results = await Promise.all(
+    Array.from({ length: 8 }, (_, i) =>
+      desk.signUp({ shiftId: shift.id, name: `V${i}`, phone: "07700900123", requestId: `req-${i}` })),
+  );
+  assert.equal(results.filter((r) => r.ok).length, 1);
+});
+
+test("sign, collect, verify round-trip; tamper and revoke fail", async () => {
+  const { desk, keys } = makeDesk();
+  const [shift] = (await desk.listShifts()).shifts;
+  const booked = await desk.signUp({ shiftId: shift.id, name: "Ada Okafor", phone: "07700900123", requestId: "req-1" });
+  const early = await desk.staffSignRecord(booked.bookingId);
+  assert.equal(early.ok, false);
+  await desk.staffMark(booked.bookingId, "attended");
+  const signed = await desk.staffSignRecord(booked.bookingId);
+  assert.equal(signed.ok, true);
+  assert.equal(signed.envelope.record.hours, 3);
+
+  const collected = await desk.collect({ bookingCode: booked.bookingId, phoneLast4: "0123", ip: "1.2.3.4" });
+  assert.equal(collected.ok, true);
+  assert.equal(collected.records.length, 1);
+
+  const doc = await desk.signingKeyDocument();
+  assert.equal(verifyEnvelope(collected.records[0], doc).status, "genuine");
+
+  const tampered = structuredClone(collected.records[0]);
+  tampered.record.hours = 30;
+  assert.equal(verifyEnvelope(tampered, doc).status, "not_genuine");
+
+  const tamperedName = structuredClone(collected.records[0]);
+  tamperedName.record.volunteer_name = "Ada OkafoR";
+  assert.equal(verifyEnvelope(tamperedName, doc).status, "not_genuine");
+
+  await desk.staffRevokeKey("2026-12");
+  const revokedDoc = await desk.signingKeyDocument();
+  const verdict = verifyEnvelope(collected.records[0], revokedDoc);
+  assert.equal(verdict.status, "not_genuine");
+  assert.equal(verdict.revoked, true);
+  assert.ok(keys.publicKeyRaw);
+});
+
+test("collect rate limit: 5 attempts per hour per IP", async () => {
+  const { desk } = makeDesk();
+  for (let i = 0; i < 5; i++) {
+    const out = await desk.collect({ bookingCode: "TST-SH-XXXX", phoneLast4: "9999", ip: "5.6.7.8" });
+    assert.equal(out.ok, false);
+    assert.notEqual(out.rateLimited, true);
+  }
+  const sixth = await desk.collect({ bookingCode: "TST-SH-XXXX", phoneLast4: "9999", ip: "5.6.7.8" });
+  assert.equal(sixth.rateLimited, true);
+  const otherIp = await desk.collect({ bookingCode: "TST-SH-XXXX", phoneLast4: "9999", ip: "9.9.9.9" });
+  assert.notEqual(otherIp.rateLimited, true);
+});
+
+test("http: CORS only on public reads, staff auth, no CORS on sign-up", async () => {
+  const { desk, env } = makeDesk();
+  const handle = createHandler({ desk, env });
+  const shifts = await handle({ method: "GET", path: "/api/shifts", query: {}, headers: {} });
+  assert.equal(shifts.status, 200);
+  assert.equal(shifts.headers["access-control-allow-origin"], "*");
+  const shift = JSON.parse(shifts.body).shifts[0];
+
+  const signUp = await handle({
+    method: "POST", path: "/api/sign-up", headers: {},
+    body: { shiftId: shift.id, name: "Ada", phone: "07700900123", requestId: "r1" },
+  });
+  assert.equal(signUp.status, 200);
+  assert.equal(signUp.headers["access-control-allow-origin"], undefined);
+
+  const staffNoAuth = await handle({ method: "GET", path: "/api/staff/state", headers: {} });
+  assert.equal(staffNoAuth.status, 401);
+  const badLogin = await handle({ method: "POST", path: "/api/staff/login", headers: {}, body: { passcode: "wrong" } });
+  assert.equal(badLogin.status, 401);
+  const login = await handle({ method: "POST", path: "/api/staff/login", headers: {}, body: { passcode: "test-passcode" } });
+  assert.equal(login.status, 200);
+  const cookie = login.headers["set-cookie"].split(";")[0];
+  const staff = await handle({ method: "GET", path: "/api/staff/state", headers: { cookie } });
+  assert.equal(staff.status, 200);
+  assert.equal(JSON.parse(staff.body).bookings.length, 1);
+
+  const keyDoc = await handle({ method: "GET", path: "/.well-known/eranos-signing-key.json", headers: {} });
+  assert.equal(keyDoc.status, 200);
+  assert.equal(keyDoc.headers["access-control-allow-origin"], "*");
+  assert.equal(JSON.parse(keyDoc.body).keys[0].alg, "Ed25519");
+});
+
+test("key document shape matches spec §3.3", () => {
+  const keys = generateKeyPair();
+  const doc = keyDocument({ charity: "X", origin: "https://x.example", kid: "2026-12", publicKeyRaw: keys.publicKeyRaw, validFrom: "2026-12-01" });
+  assert.deepEqual(Object.keys(doc).sort(), ["charity", "keys", "origin", "v"]);
+  assert.equal(doc.keys[0].revoked_at, null);
+});

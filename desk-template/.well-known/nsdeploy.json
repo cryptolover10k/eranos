@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "sample_charity_desk",
+      "front_man": "sample_charity_desk_assistant",
+      "aliases": [
+        "sample_charity_desk",
+        "sample_charity_desk_assistant"
+      ],
+      "url": "sample_charity_desk"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

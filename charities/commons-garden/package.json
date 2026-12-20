@@ -1,0 +1,1 @@
+{"name":"eranos-desk-template","private":true,"scripts":{"dev":"node scripts/dev-server.mjs","keygen":"node scripts/keygen.mjs","test":"node --test tests/desk.test.mjs"},"type":"module"}

@@ -1,3 +1,5 @@
 upstream-agentic-web/
 .env*
 *.local
+.local-state.json
+*.dev-env

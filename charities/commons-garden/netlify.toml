@@ -1,0 +1,8 @@
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/desk"
+  status = 200
+[[redirects]]
+  from = "/.well-known/eranos-signing-key.json"
+  to = "/.netlify/functions/desk"
+  status = 200

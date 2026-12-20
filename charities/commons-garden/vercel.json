@@ -1,0 +1,14 @@
+{
+  "rewrites": [
+    {"source": "/api/staff/:path*", "destination": "/api/staff"},
+    {"source": "/.well-known/eranos-signing-key.json", "destination": "/api/well-known/eranos-signing-key"}
+  ],
+  "headers": [
+    {"source": "/agent-manifest.json", "headers": [{"key": "Access-Control-Allow-Origin", "value": "*"}]},
+    {"source": "/(.*).network.json", "headers": [{"key": "Access-Control-Allow-Origin", "value": "*"}]},
+    {"source": "/links.json", "headers": [{"key": "Access-Control-Allow-Origin", "value": "*"}]},
+    {"source": "/agent-mcp.json", "headers": [{"key": "Access-Control-Allow-Origin", "value": "*"}]},
+    {"source": "/.well-known/(.*)", "headers": [{"key": "Access-Control-Allow-Origin", "value": "*"}]},
+    {"source": "/runtime/sandbox-worker.js", "headers": [{"key": "Content-Security-Policy", "value": "default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'"}]}
+  ]
+}

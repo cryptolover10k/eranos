@@ -1,0 +1,77 @@
+{
+  "slug": "commons-garden",
+  "name": "Commons Garden",
+  "sample": true,
+  "origin": "https://commons-garden.govmind.xyz",
+  "volunteerOrigin": "https://eranos.govmind.xyz",
+  "devVolunteerOrigin": "http://127.0.0.1:8090",
+  "network": "commons_garden_desk",
+  "frontAgent": "commons_garden_desk_assistant",
+  "bookingPrefix": "GAR",
+  "address": "Commons Garden, East Field",
+  "lat": 51.5,
+  "lng": -0.13,
+  "contact": "grow@commons-garden.example",
+  "tagline": "Grow food with your neighbours.",
+  "about": "Commons Garden is a community growing space. Fictional sample charity.",
+  "whatToBring": [
+    "Gloves if you have them",
+    "Weatherproof shoes"
+  ],
+  "accent": "#2E7A57",
+  "monogram": "G",
+  "seedShifts": [
+    {
+      "slug": "seed-sowing",
+      "title": "Seed sowing session",
+      "description": "Sow trays of vegetables for the spring beds.",
+      "weekday": 6,
+      "startTime": "10:00",
+      "endTime": "12:00",
+      "spots": 12,
+      "skills": [
+        "gardening"
+      ],
+      "requirements": []
+    },
+    {
+      "slug": "bed-digging",
+      "title": "Bed digging crew",
+      "description": "Dig and compost the new raised beds.",
+      "weekday": 0,
+      "startTime": "09:00",
+      "endTime": "12:00",
+      "spots": 8,
+      "skills": [
+        "gardening",
+        "lifting"
+      ],
+      "requirements": [
+        {
+          "type": "max_lift_kg",
+          "value": 25,
+          "label": "Able to lift 25 kg compost bags"
+        }
+      ]
+    },
+    {
+      "slug": "tool-delivery",
+      "title": "Tool delivery round",
+      "description": "Deliver tools and seedlings to satellite plots.",
+      "weekday": 5,
+      "startTime": "13:00",
+      "endTime": "15:00",
+      "spots": 2,
+      "skills": [
+        "driving"
+      ],
+      "requirements": [
+        {
+          "type": "licence",
+          "value": "driving_licence",
+          "label": "Driving licence"
+        }
+      ]
+    }
+  ]
+}

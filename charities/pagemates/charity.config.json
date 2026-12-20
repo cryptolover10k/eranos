@@ -1,0 +1,89 @@
+{
+  "slug": "pagemates",
+  "name": "Pagemates",
+  "sample": true,
+  "origin": "https://pagemates.govmind.xyz",
+  "volunteerOrigin": "https://eranos.govmind.xyz",
+  "devVolunteerOrigin": "http://127.0.0.1:8090",
+  "network": "pagemates_desk",
+  "frontAgent": "pagemates_desk_assistant",
+  "bookingPrefix": "PAG",
+  "address": "7 Library Steps, Old Town",
+  "lat": 51.52,
+  "lng": -0.09,
+  "contact": "read@pagemates.example",
+  "tagline": "Read with a child. Change a week.",
+  "about": "Pagemates pairs volunteer readers with primary-school children. Fictional sample charity.",
+  "whatToBring": [
+    "Photo ID for the school office"
+  ],
+  "accent": "#8A5A1F",
+  "monogram": "P",
+  "seedShifts": [
+    {
+      "slug": "reading-with-kids",
+      "title": "Reading with kids",
+      "description": "One-to-one reading practice with a primary-school child.",
+      "weekday": 2,
+      "startTime": "15:30",
+      "endTime": "17:00",
+      "spots": 10,
+      "skills": [
+        "reading with kids",
+        "reading"
+      ],
+      "requirements": [
+        {
+          "type": "certificate",
+          "value": "dbs_enhanced",
+          "label": "Enhanced DBS check"
+        },
+        {
+          "type": "min_age",
+          "value": 18,
+          "label": "18 or over"
+        }
+      ]
+    },
+    {
+      "slug": "homework-club",
+      "title": "Homework club helper",
+      "description": "Help with homework and board games after school.",
+      "weekday": 4,
+      "startTime": "15:30",
+      "endTime": "17:30",
+      "spots": 6,
+      "skills": [
+        "homework",
+        "reading"
+      ],
+      "requirements": [
+        {
+          "type": "certificate",
+          "value": "dbs_basic",
+          "label": "Basic DBS check"
+        }
+      ]
+    },
+    {
+      "slug": "book-sorting",
+      "title": "Book sorting morning",
+      "description": "Sort donated books for school libraries.",
+      "weekday": 6,
+      "startTime": "10:00",
+      "endTime": "12:00",
+      "spots": 6,
+      "skills": [
+        "sorting",
+        "books"
+      ],
+      "requirements": [
+        {
+          "type": "max_lift_kg",
+          "value": 5,
+          "label": "Able to lift 5 kg book boxes"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "riverside_foodbank_desk",
+      "front_man": "riverside_foodbank_desk_assistant",
+      "aliases": [
+        "riverside_foodbank_desk",
+        "riverside_foodbank_desk_assistant"
+      ],
+      "url": "riverside_foodbank_desk"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

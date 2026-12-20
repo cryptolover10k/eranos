@@ -1,0 +1,79 @@
+{
+  "brand": "Paws Shelter volunteer desk",
+  "networks": [
+    {
+      "name": "paws_shelter_desk",
+      "front_man": "paws_shelter_desk_assistant",
+      "hocon": "./paws_shelter_desk.network.json",
+      "description": "Volunteer desk for Paws Shelter: open shifts, requirements, sign-up and signed hours records. Sample charity.",
+      "tags": [
+        "agentified-website",
+        "volunteering"
+      ],
+      "sample_queries": [
+        "What volunteer shifts are open this weekend?",
+        "What do I need to bring?",
+        "Sign me up for the Saturday shift",
+        "Collect my signed hours record"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "This desk calls no partner sites. Other sites may call it after the visitor agrees."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "paws_shelter_desk",
+    "front_man": "paws_shelter_desk_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#1E3B30"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "paws_shelter_desk",
+        "front_man": "paws_shelter_desk_assistant",
+        "aliases": [
+          "paws_shelter_desk",
+          "paws_shelter_desk_assistant"
+        ],
+        "url": "paws_shelter_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "list_open_shifts",
+      "get_desk_info",
+      "sign_up",
+      "collect_records"
+    ]
+  }
+}

@@ -118,3 +118,49 @@ our own pre-submission run).
 records 13 conflicts/gaps, the hosting comparison and open questions.
 Known missing inputs: `eranos-logo-files.zip` and the design canvas were
 not supplied; logo not redrawn.
+
+## Phase 2 — desk template + 4 sample charities (2026-12-20, started early)
+
+Built: `desk-template/` (data model, storage adapters file/KV/Blobs,
+same-origin functions, Ed25519 keygen/sign/verify/revoke, charity network
+`.hocon`, bridge reads + sign-up/collect write windows with `sly_data`,
+public Volunteer page, staff `/desk/` rota, Vercel + Netlify wrappers,
+20-minute README with conflict-4 contract) and the four fictional sample
+charities generated from it by `scripts/build-charities.mjs`, each a
+self-contained deployable copy with distinct skin and rolling seed shifts
+(Riverside "Saturday kitchen prep" is the demo shift). Text lockup only —
+logo zip/canvas still not supplied, logo not redrawn. Dev signing keys
+were throwaway, env-only, kept in /tmp, never committed.
+
+Evidence (real output, 2026-12-20):
+- Desk unit tests: **8/8 pass** (`npm test` in desk-template): canonical
+  JSON stability; seed shifts future/public-only; sign-up idempotency +
+  full-shift refusal; 8 concurrent sign-ups for 1 place, exactly 1 wins
+  (file store); sign/collect/verify round-trip, tampered hours/name fail,
+  revoked key fails; collect rate limit per IP; HTTP CORS rules (public
+  `*`, business endpoints none) + staff auth; key document shape.
+  One failure found and fixed during build: full-shift refusal reason
+  ordering.
+- `build_network.mjs` for all 4 charities + template: OK, front-agent
+  instructions ~1,966 chars, 4 website tools each. `--check` per charity OK.
+- All 4 charities served locally on distinct origins (127.0.0.1:8091,
+  localhost:8092, [::1]:8093, localhost:8094): manifests 200, `/api/shifts`
+  returns rolling seed shifts with sample label.
+- Full HTTP flow on Riverside: sign-up → same requestId again returns
+  `duplicate:true`, same booking `RFB-SH-GVSC`; staff login → mark attended
+  → sign → collect with code+phone digits returns envelope; verify
+  `genuine`, tampered hours `not_genuine`.
+- `check_partner.mjs` from volunteer stand-in origin `http://127.0.0.1:8090`:
+  **all 4 charities OK**. (First Commons Garden attempt failed honestly:
+  127.0.0.2 unroutable in VM, checker rejects `*.localhost` http; moved to
+  localhost:8094 and it passed.)
+- Official `conformance/check_site.mjs --scripted-only` on Riverside
+  Volunteer page: **Result: PASS**, 25 PASS, 1 expected loopback-HTTPS
+  WARN; scripted model called `website_get_desk_info` and
+  `website_list_open_shifts` through the page.
+
+Unproven: Vercel KV and Netlify Blobs adapters against live services; one
+real model request (no API key; judges supply theirs); bridge write
+windows end-to-end from a real volunteer origin (phase 3); production
+deploy (needs Francis's go-ahead, exact origin names, env secrets set by
+him in dashboards).

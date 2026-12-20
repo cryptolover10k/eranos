@@ -1,0 +1,89 @@
+{
+  "slug": "paws-shelter",
+  "name": "Paws Shelter",
+  "sample": true,
+  "origin": "https://paws-shelter.govmind.xyz",
+  "volunteerOrigin": "https://eranos.govmind.xyz",
+  "devVolunteerOrigin": "http://127.0.0.1:8090",
+  "network": "paws_shelter_desk",
+  "frontAgent": "paws_shelter_desk_assistant",
+  "bookingPrefix": "PAW",
+  "address": "2 Kennel Yard, Northgate",
+  "lat": 51.53,
+  "lng": -0.1,
+  "contact": "help@paws-shelter.example",
+  "tagline": "An hour of care for animals waiting for homes.",
+  "about": "Paws Shelter looks after rescued dogs and cats. Fictional sample charity.",
+  "whatToBring": [
+    "Clothes that can get muddy",
+    "Sturdy shoes"
+  ],
+  "accent": "#2A4D40",
+  "monogram": "P",
+  "seedShifts": [
+    {
+      "slug": "dog-walking",
+      "title": "Morning dog walking",
+      "description": "Walk shelter dogs in pairs around the park.",
+      "weekday": 6,
+      "startTime": "08:00",
+      "endTime": "10:00",
+      "spots": 8,
+      "skills": [
+        "dog walking",
+        "animals"
+      ],
+      "requirements": [
+        {
+          "type": "min_age",
+          "value": 18,
+          "label": "18 or over"
+        },
+        {
+          "type": "induction",
+          "value": "on_day",
+          "label": "Induction on the day"
+        }
+      ]
+    },
+    {
+      "slug": "kennel-cleaning",
+      "title": "Kennel cleaning crew",
+      "description": "Clean and refresh kennels before visitors arrive.",
+      "weekday": 0,
+      "startTime": "09:00",
+      "endTime": "11:00",
+      "spots": 5,
+      "skills": [
+        "cleaning",
+        "animals"
+      ],
+      "requirements": [
+        {
+          "type": "max_lift_kg",
+          "value": 15,
+          "label": "Able to lift 15 kg feed sacks"
+        }
+      ]
+    },
+    {
+      "slug": "cat-socialising",
+      "title": "Cat socialising hour",
+      "description": "Sit with shy cats and help them trust people again.",
+      "weekday": 3,
+      "startTime": "14:00",
+      "endTime": "15:00",
+      "spots": 4,
+      "skills": [
+        "animals"
+      ],
+      "requirements": [
+        {
+          "type": "min_age",
+          "value": 16,
+          "label": "16 or over"
+        }
+      ]
+    }
+  ]
+}

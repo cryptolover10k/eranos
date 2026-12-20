@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Charity desk</title><link rel="stylesheet" href="../styles.css"><link rel="stylesheet" href="../skin.css"></head>
+<body><div class="shell">
+<aside class="sidebar"><div class="lockup"><span data-charity-name>Charity</span><small>Powered by Eranos desk</small></div>
+<nav><a href="../index.html">Home</a><a href="../volunteer.html">Volunteer</a><a href="./" aria-current="page">Charity desk</a></nav>
+<div class="foot"><span class="tag sample">Sample charity</span><p>Give an hour. Keep the proof.</p></div></aside>
+<main>
+<p class="eyebrow">Charity desk · <span data-charity-name></span> <span class="tag sample">(sample)</span></p>
+<h1>Today's rota</h1>
+<section id="login" class="panel"><h2>Staff sign-in</h2>
+<form id="login-form"><label>Staff passcode <input name="passcode" type="password" required></label>
+<button class="primary" type="submit">Sign in</button><p role="status"></p></form></section>
+<section id="board" hidden>
+<p><button class="primary" id="post-shift">Post a shift</button> <span role="status" id="board-status"></span></p>
+<form id="shift-form" class="panel" hidden>
+<label>Title <input name="title" required></label>
+<label>Description <input name="description"></label>
+<label>Starts <input name="start" type="datetime-local" required></label>
+<label>Ends <input name="end" type="datetime-local" required></label>
+<label>Places <input name="spots" type="number" min="1" value="4" required></label>
+<button class="primary" type="submit">Publish shift</button></form>
+<div class="rota" id="rota"></div>
+<h2>Coming up</h2><div id="coming-up"></div>
+<section class="panel tint"><h2>Put a desk on your own site</h2>
+<p>Copy the desk template, set your name and passcode, generate a signing key, deploy, post a shift. About 20 minutes.</p>
+<p class="mono">desk-template/ · lib/ · api/ · bridge/ · scripts/keygen.mjs</p>
+<p>Signing key fingerprint: <span class="mono" id="fingerprint">—</span></p></section>
+</section>
+</main></div>
+<script type="module" src="desk.js"></script></body></html>

@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "commons_garden_desk",
+      "front_man": "commons_garden_desk_assistant",
+      "aliases": [
+        "commons_garden_desk",
+        "commons_garden_desk_assistant"
+      ],
+      "url": "commons_garden_desk"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

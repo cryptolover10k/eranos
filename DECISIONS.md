@@ -193,3 +193,26 @@ Francis chose **Vercel + govmind.xyz, build host-agnostic** over Netlify-everywh
   Blobs (desk-template's 20-minute path for real charities, with a Vercel
   variant documented).
 - No deployment, account creation, or DNS change without Francis's go-ahead.
+
+## Phase 2 resolutions (2026-12-20)
+
+- **Conflict 4 resolved as designed:** public `GET /api/shifts` (CORS `*`,
+  exactly the Volunteer-page data) is the structured source; the volunteer
+  page fetches it after the consent-card agent call and checks requirements
+  deterministically. Contract documented in `desk-template/README.md`.
+- **Conflict 3 (collect effect):** spec §5.3 kept — `collect_records` is a
+  `write` window (it releases records to whoever holds the code), exact
+  volunteer origin only, confirms in-window. Sign-up is `irreversible`.
+- **Bridge reads** (`list_open_shifts`, `get_desk_info`) use
+  `callerOrigins: ["*"]` because they return exactly the public page data;
+  writes are exact-origin (`volunteerOrigin` + local dev origin from config).
+- **Storage:** one JSON state document per charity behind a `transact`
+  adapter (atomic, may re-run on contention). File (dev/tests), Vercel
+  KV/Upstash Lua CAS, Netlify Blobs etag CAS. KV/Blobs code-complete,
+  **not tested against live services**.
+- **Seed data:** weekday templates materialise to the next occurrence;
+  re-seeds when no future open shifts remain, preserving bookings/records.
+- **Local origins:** 127.0.0.2 is not routable in this VM and the checker
+  rejects `*.localhost` over http, so Commons Garden dev origin is
+  `localhost:8094` (distinct origin by port). Production subdomains are
+  unaffected.
