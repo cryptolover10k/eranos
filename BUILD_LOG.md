@@ -354,3 +354,16 @@ verifyEnvelope against live /.well-known/eranos-signing-key.json:
 genuine, "Signature valid.", fingerprint 7b63 b229 d089 a9ed.
 Tampered hours: not_genuine. Private/public pair match proven live.
 Pagemates KV TEST booking PAG-SH-ZPF4 still unsigned (optional repeat).
+
+## 2026-12-20 real logo wired + live
+Francis supplied the brand sheet image (no zip/SVGs). Assets derived by
+cropping/recoloring that image only (scripts/make-logo-assets.py):
+transparent + reversed horizontal/main lockups, app icon, favicon/PWA
+icons (32/180/192/512; 512 upscaled from 190px crop), OG image.
+Wired: volunteer sidebar, passport cover, /verify, favicon/manifest/OG,
+charity "Powered by Eranos desk" lockups + favicons (desk-template,
+charities regenerated). Tests volunteer 20/20, desk 8/8. Commits
+bf10a00, 5792efc. All 5 projects redeployed via Vercel connector;
+live origins 200 with lockup assets served (curl-verified; Chrome in
+this VM cannot TLS to live sites through the proxy, so screenshots in
+build-evidence/logo-*.png are local renders of the deployed code).
