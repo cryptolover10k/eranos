@@ -79,3 +79,28 @@ happened; the volunteer name is self-typed at sign-up.
 `runtime/` is copied unchanged from the upstream agentify-website skill;
 never edit it, `bridge/action-bridge.html`, or `*.network.json` by hand —
 change the `.hocon` and rebuild with `build_network.mjs`.
+
+## What you get, measured
+
+The template is the same code running the four fictional sample
+charities (labelled, rolling seed shifts) at riverside-foodbank,
+paws-shelter, pagemates and commons-garden `.govmind.xyz`. Desk tests
+8/8 cover sign-up idempotency, full-shift refusal, 8 concurrent
+sign-ups for 1 place → exactly 1 wins, sign/collect/verify, tamper and
+revoked-key failure, collect rate limit, and CORS/auth rules. A live
+record signed at the Riverside sample desk verified genuine against its
+published key, and not genuine after tampering.
+
+## FAQ
+
+**Do I need Eranos's permission or an account?** No. Your desk is yours;
+any agent can call it, and volunteers can also just use your Volunteer
+page directly.
+
+**What volunteer data do I hold?** Only bookings made on your site
+(name/phone typed there). Profiles and requirement checks stay on the
+volunteer's device.
+
+**What if my signing key leaks?** Revoke it from the staff API, generate
+a new key, re-issue records. Records under a revoked key verify as not
+genuine.

@@ -28,6 +28,83 @@ leaves the volunteer's device.
 > your hours that you keep — and a school or employer can check it's real
 > on a public page, no account needed.
 
+### What only Eranos does
+
+- **Requirement verdicts are computed, not narrated.** A partner agent
+  answers in text; I never check "18+ and food hygiene level 2" against
+  words a model transcribed. After consent, the page fetches the
+  charity's public structured `/api/shifts` and deterministic code
+  (`volunteer/lib/check.mjs`) returns **Meets / Ask first / Doesn't
+  meet**. The internal `shift_explainer` agent can explain a verdict; it
+  cannot change one.
+- **The private profile never travels.** Age, training and constraints
+  stay in Eranos-origin `localStorage` — not sent to charities, not in
+  `sly_data`, not shown to any model. The partner request is built by
+  code, is under 140 characters, and contains only a time window and
+  skills. A unit test asserts no profile field can enter it.
+- **Hours proof the volunteer owns.** Records are Ed25519-signed by the
+  charity, collected as private context no model sees, and verifiable by
+  anyone against the charity's published key — no platform account, no
+  Eranos server in the verification path.
+- **Every charity is a peer, not a listing.** Each desk publishes its own
+  agent network on its own origin. Any agent on the open agentic web can
+  ask it for shifts, not just Eranos — and the
+  [desk template](desk-template/) lets a real charity join in about
+  20 minutes with its own bookings and keys.
+
+### What the evidence shows
+
+Each finding links to its data or the check that re-reads it.
+
+1. **The full loop works live, across five origins.** Sign up on the
+   charity's origin, staff sign record `RFB-R-RM3B`, collect it, verify
+   **genuine** against the live public key; tamper the hours and it
+   verifies **not genuine**. [BUILD_LOG.md](BUILD_LOG.md)
+2. **Consent shows the whole request.** In the end-to-end run, all three
+   consent cards were asserted to contain no profile data before any
+   charity was contacted. `volunteer/scripts/e2e.mjs`,
+   [build-evidence/](build-evidence/)
+3. **The last place cannot be sold twice.** Eight concurrent sign-ups
+   for one place produce exactly one booking; repeating a sign-up
+   request returns the same booking instead of a second one. Desk tests
+   8/8, and idempotency plus persistence re-proven on live KV across a
+   redeploy.
+4. **Revoked and tampered records fail.** Verification covers genuine,
+   tampered, revoked-key and unknown-key cases in unit tests (volunteer
+   20/20) and in the site's own Conformance demos.
+5. **The judges' checker passes.** `conformance/check_site.mjs`:
+   21/21 published-file checks PASS on the live site, scripted-model run
+   Result: PASS locally; `check_partner.mjs` from the live volunteer
+   origin: 4/4 charities OK.
+6. **Every live claim re-checks with no keys.**
+   `node scripts/verify-live.mjs` re-reads all five origins — homes,
+   manifests, labelled sample shift lists, signing-key documents —
+   18 passed, 0 failed on 20 December 2026.
+
+### Every open-agentic-web feature it uses
+
+| Platform feature | What Eranos does with it | Where |
+|---|---|---|
+| **Agent networks as data** (`.hocon` → built network JSON) | Volunteer helper network with a front agent and an internal `shift_explainer`; one desk network per charity | `volunteer/eranos_helper.hocon`, `charities/*/*_desk.hocon` |
+| **Peer calls by URL, closed peer list** | The helper may call only the four charity desks, at most 4 partner calls per message, 1 per partner | `eranos_helper.hocon` |
+| **Consent before peer contact** | Runtime consent card shows the exact <140-character request before any charity is contacted | Find shifts flow, e2e evidence |
+| **Visitor's own LLM/key (BYOK)** | Assistant runs on the visitor's Otari/OpenRouter key; the site host pays nothing and the key goes only to the chosen router | Settings; conformance P6 |
+| **`sly_data` private context** | Booking codes and signed records return through `sly_data`; no model ever sees them, and the profile never enters it | `eranos_helper.hocon` |
+| **Bridge reads** | `list_open_shifts` / `get_desk_info` shared read actions on each charity origin | desk template `site-actions.js` |
+| **Exact-origin write windows** | Sign-up (irreversible) and collect open in a window on the charity's own origin, confirming in-window; unknown outcomes are never auto-retried | charity bridge windows |
+| **Discovery files** | `agent-manifest.json` and network files published per origin with CORS `*` | all five origins |
+| **Conformance tooling** | Built and checked with upstream `build_network.mjs`, `check_partner.mjs`, `conformance/check_site.mjs`; runtime copied unchanged | [BUILD_LOG.md](BUILD_LOG.md) |
+
+### For the judges
+
+| Judged on | Where to see it |
+|---|---|
+| **Technological implementation** | Five live origins, peer agent networks, consent-gated calls, `sly_data` booking codes/records, deterministic checks on structured public data, Ed25519 signing with revocation, idempotent sign-up under concurrency. Tests 28/28; conformance 21/21 file checks live |
+| **Design** | Sentence builder, consent card with Sends/Keeps-here copy, shift tickets with perforated stubs sorted by verdict, Hours passport stamps, staff rota board — every view also works without the assistant |
+| **Potential impact** | The [desk template](desk-template/) is the community tool: any charity adds an agent-callable desk to its own site in ~20 minutes and keeps its own data and keys. Signed hours records are verifiable by schools/employers with no account |
+| **Quality of the idea** | Volunteering without a central platform holding everyone's profile, and proof of hours the volunteer owns — consent, privacy and verification are the product, not features bolted on |
+
+
 ## Live now
 
 | Site | What it is |
@@ -154,6 +231,62 @@ Real output from 20 December 2026; full log in [BUILD_LOG.md](BUILD_LOG.md).
 No API key is needed for the direct paths; connect your own Otari or
 OpenRouter key in Settings to run the assistant.
 
+## Architecture
+
+```mermaid
+flowchart LR
+  V["Volunteer browser<br/>private profile in localStorage"] -->|"consent card:<br/>time + skills, <140 chars"| A["eranos_helper agent<br/>visitor's own LLM key"]
+  A -->|"peer call by URL"| C1["Charity desk agent<br/>(own origin)"]
+  V -->|"after consent: GET /api/shifts<br/>deterministic checkShift"| C1
+  V -->|"sign-up / collect window<br/>on charity origin"| C1
+  C1 -->|"booking code + signed record<br/>via sly_data, no model"| V
+  C1 --> K["/.well-known/<br/>eranos-signing-key.json"]
+  V --> P["Hours passport"]
+  P -->|"share /verify link"| E["School / employer<br/>no account needed"]
+  E -->|"check signature"| K
+```
+
+Trust boundaries: the profile never leaves the volunteer origin; the
+model never sees booking codes, signed records or the profile; charity
+private keys never leave host environment variables; business endpoints
+send no CORS header, while public shift lists and key documents are
+CORS `*` by design. Collect is rate-limited (5 attempts/hour/IP);
+sign-up is idempotent on `requestId` with atomic spot counts, so the
+last place cannot be taken twice.
+
+## FAQ
+
+**Is there a central Eranos database of volunteers?** No. Profiles live
+on each volunteer's device; bookings live with each charity.
+
+**What does a charity need to join?** A website and about 20 minutes:
+copy the [desk template](desk-template/), set its config, generate its
+signing key, deploy. Netlify and Vercel paths are both supported.
+
+**What if the assistant or a model fails?** Every view has a direct
+path: public shift lists after a page permission dialog, sign-up and
+collect links to the charity's own page, standalone `/verify`.
+
+**What does a signed record actually prove?** That the charity's key
+signed those hours for that (self-typed) name, and that the record has
+not changed since. It does not prove the hours happened — see Honest
+limits.
+
+**Who pays for model calls?** The visitor, with their own Otari or
+OpenRouter key (BYOK-first). A funded no-key proxy is an open decision
+in [DECISIONS.md](DECISIONS.md).
+
+## Roadmap
+
+- One real-model conformance run and live page-level checks from
+  outside my build network.
+- Decide publisher-funded proxy vs BYOK-first for the public demo.
+- First real charity on the desk template; submit its site to the
+  upstream contributed-sites list.
+- Vector logo originals when I supply the zip; current assets are
+  brand-sheet crops.
+
+
 ## Repository map
 
 | Path | What it is |
@@ -176,6 +309,7 @@ networks change in `.hocon` and are rebuilt with `build_network.mjs`.
 ```bash
 cd desk-template && npm test    # 8/8
 cd ../volunteer && npm test     # 20/20
+node ../scripts/verify-live.mjs # 18 live checks, no keys
 ```
 
 ## Team
