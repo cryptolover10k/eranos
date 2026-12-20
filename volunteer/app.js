@@ -680,7 +680,7 @@ async function viewPassport(view) {
     <p class="eyebrow">Hours passport</p><h1>Every hour, stamped and provable.</h1>
     <div class="passport">
       <div class="passport-cover">
-        <p class="lockup-word" style="font-size:28px">eranos<span class="lockup-dot">.</span></p>
+        <p><img class="lockup-img" style="width:170px" src="assets/eranos-lockup-reversed.png" alt="Eranos" width="429" height="71"></p>
         <p class="eyebrow" style="color:var(--pale)">Hours passport · Holder</p>
         <h2>${esc(profile?.firstName || records[0]?.record.volunteer_name || "Your name")}</h2>
         <p class="eyebrow" style="color:var(--pale)">Signed hours</p>

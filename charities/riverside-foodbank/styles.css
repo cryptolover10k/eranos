@@ -7,6 +7,7 @@ button.primary{background:var(--btn);border-color:var(--btn);color:#fff}button.d
 .shell{display:flex;flex-wrap:wrap;min-height:60vh}
 .sidebar{width:250px;background:var(--grove);color:#E6EEE9;padding:28px 22px;display:flex;flex-direction:column;gap:18px}
 .sidebar .lockup{font-family:Fraunces,Georgia,serif;font-size:26px;color:var(--linen)}
+.powered-logo{height:15px;width:auto;vertical-align:-3px;margin:0 2px}
 .sidebar .lockup small{display:block;font-family:"DM Sans",sans-serif;font-size:12px;color:var(--pale);letter-spacing:.08em;text-transform:uppercase}
 .sidebar nav{display:flex;flex-direction:column;gap:8px}.sidebar nav a{color:#E6EEE9;text-decoration:none;padding:10px 16px;border-radius:999px}
 .sidebar nav a[aria-current]{background:var(--linen);color:var(--grove)}

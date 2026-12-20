@@ -34,7 +34,8 @@ main { flex: 1 1 640px; max-width: 1190px; padding: 40px 48px; }
 .lockup { color: var(--linen); text-decoration: none; display: block; }
 .lockup-word { font-family: "Fraunces", Georgia, serif; font-weight: 700; font-size: 34px; letter-spacing: -.01em; }
 .lockup-dot { color: var(--terra); }
-.lockup small { display: block; color: var(--pale); font-size: 13px; margin-top: 2px; }
+.lockup small { display: block; color: var(--pale); font-size: 13px; margin-top: 6px; }
+.lockup-img { display: block; width: 190px; max-width: 100%; height: auto; }
 .menu-btn { display: none; }
 .sidebar nav { display: flex; flex-direction: column; gap: 6px; }
 .sidebar nav a { color: #E6EEE9; text-decoration: none; padding: 10px 16px;

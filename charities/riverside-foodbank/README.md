@@ -26,7 +26,12 @@ your published key. No central platform.
    - **Vercel**: functions in `api/`, headers/rewrites in `vercel.json`.
      Create a KV store and set `KV_REST_API_URL` / `KV_REST_API_TOKEN`
      (the adapter uses atomic compare-and-set, so two sign-ups cannot both
-     take the last place).
+     take the last place). **Use your own store** — your bookings and
+     signed records are yours. (The four fictional Eranos demo charities
+     share one free Upstash database because the free plan allows one
+     database per account; their state is separated by per-charity keys,
+     `eranos-desk:<slug>`. That sharing is a demo cost choice, not the
+     pattern for a real charity.)
    Either way the functions are same-origin with your pages, and business
    endpoints send no CORS header.
 5. **Post a shift** at `/desk/` (staff passcode), or keep the seed shifts.
