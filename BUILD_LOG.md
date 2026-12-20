@@ -367,3 +367,13 @@ bf10a00, 5792efc. All 5 projects redeployed via Vercel connector;
 live origins 200 with lockup assets served (curl-verified; Chrome in
 this VM cannot TLS to live sites through the proxy, so screenshots in
 build-evidence/logo-*.png are local renders of the deployed code).
+
+## 2026-12-20 READMEs + public GitHub (in progress)
+Francis approved public repo. Secret scan of tree + full history clean
+(no private keys/passcodes/tokens; .gitignore covers upstream clone,
+.env*, dev artifacts). Root README rewritten evidence-first solo voice;
+MIT LICENSE (Christian John 2026); volunteer/charity READMEs corrected.
+Tests re-run: desk 8/8, volunteer 20/20. Commit 52a8eeb.
+Repo creation via GitHub connector failed 403 "Resource not accessible
+by integration" (known Muse GitHub App limit) — cryptolover10k/eranos
+must be created in Francis's Chrome, then push via SSH key.
