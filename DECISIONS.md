@@ -267,3 +267,26 @@ Francis chose **Vercel + govmind.xyz, build host-agnostic** over Netlify-everywh
   KV_REST_API_URL exists.
 - Signing/staff secrets are Francis-pasted only; public key served from
   env (`ERANOS_SIGNING_PUBLIC_KEY`), key document 404s honestly until set.
+
+## KV resolution (2026-12-20, later)
+
+- Francis approved KV setup in his Chrome. Upstash's free plan allows
+  **1 database per account**, so the four fictional demo charities share
+  one free Upstash Redis (`riverside-foodbank-kv`, $0), connected to all
+  four Vercel projects. Separation is by store key
+  `eranos-desk:<slug>` (desk-template/lib/store.mjs); all four charity
+  config slugs verified distinct. Real charities following the template
+  use their own store (README says so).
+- Interim `ERANOS_STORE_FILE` retired: the Vercel connector has no
+  delete-env tool, so the var was blanked and retargeted to development
+  only on all four projects (production no longer carries it; adapter
+  selects KV whenever `KV_REST_API_URL` exists anyway). Deleting the
+  leftover var in the dashboard is optional cosmetics for Francis.
+- Live KV persistence + separation proven 2026-12-20 (BUILD_LOG). Two
+  labelled fictional test bookings remain in KV (no staff passcode set
+  yet, so no cleanup path): RFB-SH-A3CX and PAG-SH-ZPF4, name
+  "KV TEST (fictional) - delete me". Francis can remove them from the
+  staff desk once passcodes are set, or leave them labelled.
+- Last-place atomicity on live KV not tested: it would fill a seed
+  shift with test bookings. Proven locally (file store, 8 concurrent
+  for 1 place); KV adapter uses Lua compare-and-set.

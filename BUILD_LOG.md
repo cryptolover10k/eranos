@@ -278,3 +278,38 @@ Evidence (real output, 2026-12-20):
 Unproven: KV persistence, staff/sign/collect live (needs Francis's
 secrets), one real model request (Otari key), live page-check P1-P6
 from a non-VM network.
+
+## KV finish-up (2026-12-20 evening)
+
+Shared free Upstash Redis connected to all 4 charity projects in
+Francis's Chrome ($0; free plan = 1 database/account). Per-charity
+state separated by key `eranos-desk:<slug>`; slugs verified distinct.
+`ERANOS_STORE_FILE` blanked + development-only on all 4 projects
+(connector has no delete-env tool). KV env names confirmed present
+(production+preview) on all 4: KV_REST_API_URL, KV_REST_API_TOKEN,
+KV_REST_API_READ_ONLY_TOKEN, KV_URL, REDIS_URL (names only read).
+
+Redeployed all 4 charities (READY): riverside dpl_88UhH7h8cUkG6YJC9uYm5qnBynZT,
+paws dpl_C65vWaKo5cUc9SipLh8Sz4LcPdRe, pagemates
+dpl_DaUn6R1GKMy7vGwHMcyn8D1idz6E, commons
+dpl_7c1bd1eLsPdBwome2ij2Ph9Rdjz7. All origins 200, `/api/shifts` 200
+CORS `*` sample:true rolling seed, manifests 200 CORS `*`.
+
+Live KV evidence (fictional labelled test volunteer):
+- POST riverside /api/sign-up kitchen-prep-2026-12-26 -> booking
+  RFB-SH-A3CX; same requestId again -> duplicate:true, same booking.
+- POST pagemates /api/sign-up reading-with-kids-2026-12-22 -> booking
+  PAG-SH-ZPF4 (independent).
+- Redeployed riverside (dpl_BCfhpxGR3mLMpRcW3nKobNyLNnzn) and pagemates
+  (dpl_Fnzt6DMJTKHK3npLeRp1grE5cGsn); afterwards filled counts persist
+  (kitchen-prep 1/6, reading 1/10), other charities untouched (all
+  filled 0), and the riverside requestId still returns duplicate:true
+  with RFB-SH-A3CX. Persistence + separation proven on live KV.
+- Test bookings remain (no staff passcode yet = no cleanup path):
+  RFB-SH-A3CX, PAG-SH-ZPF4, "KV TEST (fictional) - delete me".
+- Last-place atomicity on live KV not tested (would fill a seed shift);
+  local file-store proof stands, KV adapter is Lua CAS.
+
+Still unproven/Francis-only: signing keys + staff passcodes pasted by
+Francis (staff/sign/collect/verify live after that), one real model
+request (Otari key), live page-check P1-P6 from a non-VM network.
