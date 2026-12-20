@@ -211,3 +211,70 @@ Unproven: one real model request (no API key; judges supply theirs);
 production deploy + DNS + Vercel KV (phase 4, Francis's go-ahead);
 publisher-funded proxy vs BYOK-first (Francis); logo/canvas (not supplied);
 Lighthouse accessibility score (not run).
+
+## Phase 4 — deploy to Vercel + govmind.xyz (2026-12-20, Francis approved)
+
+Created 5 Vercel projects (eranos, riverside-foodbank, paws-shelter,
+pagemates, commons-garden; team cryptolover10ks-projects) and attached
+the confirmed domains. govmind.xyz DNS is already on Vercel
+(ns1/ns2.vercel-dns.com, wildcard A to Vercel), so all five domains
+verified immediately; no DNS records changed, existing projects
+(countersign, shadow-pass, article15) untouched. Deployments are file
+uploads via the Vercel connector (`scripts/deploy-vercel.py`); the
+1.57 MB runtime bundle exceeds the connector CLI's per-argument limit
+and is referenced by SHA-1 (Vercel already held it; served bytes
+verified identical, 1,573,971). tests/ and scripts/ excluded from
+deployments. Cost $0 (Hobby/free tier; nothing purchased).
+
+Two real bugs found by deploying and fixed in desk-template, charities
+regenerated, redeployed:
+- Vercel function bundling excluded `charity.config.json` (read via fs,
+  not imported) → `/api/*` 500 ENOENT. Fixed with `functions.includeFiles`
+  in vercel.json.
+- `api/well-known/eranos-signing-key.js` used `../` instead of `../../`
+  for its import and site root → key document 500. Fixed; now returns an
+  honest 404 "Signing key not configured." until Francis sets env vars.
+
+Storage: the connector has no tool to provision marketplace KV (only
+Neon is installed; no Upstash), so KV per charity is NOT connected yet.
+Interim: `ERANOS_STORE_FILE=/tmp/eranos-state.json` (plain env, set by
+Muse) so charity APIs run on an ephemeral per-instance file store —
+seed shifts and sign-up work, but bookings do not persist across cold
+starts. This must be replaced by KV before judging: Francis creates a
+free Upstash Redis store per charity project in the Vercel dashboard
+(Storage tab), which sets KV_REST_API_URL/KV_REST_API_TOKEN; the adapter
+then takes over automatically and ERANOS_STORE_FILE can be deleted.
+
+Secrets: signing keys and staff passcodes deliberately NOT set by
+Muse (standing rule). Until Francis pastes them per charity project
+(ERANOS_SIGNING_PRIVATE_KEY, ERANOS_SIGNING_PUBLIC_KEY,
+ERANOS_SIGNING_KID, ERANOS_SIGNING_VALID_FROM, ERANOS_STAFF_PASSCODE,
+generated with desk-template/scripts/keygen.mjs), staff sign-in, record
+signing and the public key document do not work; everything else does.
+Public key is served from env, so no redeploy is needed after pasting
+(env change + redeploy in dashboard, or it applies to next deployment).
+
+Evidence (real output, 2026-12-20):
+- All 5 origins HTTPS 200 logged-out (eranos page fetched publicly, no
+  Vercel login wall; ssoProtection = all_except_custom_domains).
+- Manifests 200 with CORS `*`; runtime bundle byte-exact.
+- Each charity `/api/shifts` 200, CORS `*`, `sample:true`, 3 rolling
+  seed shifts (Riverside "Saturday kitchen prep" 2026-12-26).
+- Business endpoint POST /api/sign-up: no CORS header, honest 409.
+- `check_partner.mjs` from https://eranos.govmind.xyz: all 4 charities
+  OK (exit 0).
+- Judges' `conformance/check_site.mjs --scripted-only` on
+  https://eranos.govmind.xyz/: all 21 published-file checks PASS
+  (S1/S2/M1-M5/L1/N1-N12/F1/R1). Page check P1 could not run from this
+  VM: local DNS returns proxy fake-IPs (198.18/15), the checker's SSRF
+  guard refuses them, and Chrome TLS to the public site fails through
+  the VM proxy (ERR_SSL_PROTOCOL_ERROR) even with real-IP resolver
+  overrides. File checks were run with a local DNS-override harness
+  pointing at the real public Vercel addresses (verified via DoH);
+  the site itself is public. Page check passed locally in phase 3
+  (25 PASS); re-run live page check from outside the VM before
+  submission.
+
+Unproven: KV persistence, staff/sign/collect live (needs Francis's
+secrets), one real model request (Otari key), live page-check P1-P6
+from a non-VM network.

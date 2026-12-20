@@ -1,4 +1,8 @@
 {
+  "functions": {
+    "api/*.js": {"includeFiles": "charity.config.json"},
+    "api/well-known/*.js": {"includeFiles": "charity.config.json"}
+  },
   "rewrites": [
     {"source": "/api/staff/:path*", "destination": "/api/staff"},
     {"source": "/.well-known/eranos-signing-key.json", "destination": "/api/well-known/eranos-signing-key"}

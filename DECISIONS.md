@@ -253,3 +253,17 @@ Francis chose **Vercel + govmind.xyz, build host-agnostic** over Netlify-everywh
 - Fonts self-hosted variable woff2 (Fraunces, DM Sans, DM Mono, OFL);
   Ed25519 fallback is vendored `@noble/ed25519` 2.2.3 (MIT) in
   `volunteer/vendor/`. Text lockup only; logo zip/canvas still not supplied.
+
+## Phase 4 resolutions (2026-12-20)
+
+- Origins confirmed by Francis and live: eranos.govmind.xyz +
+  riverside-foodbank / paws-shelter / pagemates / commons-garden
+  .govmind.xyz. DNS was already Vercel-managed with a wildcard;
+  attaching domains changed no records.
+- KV cannot be provisioned through the Vercel connector (no marketplace
+  provisioning tool; only Neon installed). Interim ephemeral /tmp file
+  store via ERANOS_STORE_FILE; Francis connects free Upstash KV per
+  charity in the dashboard before judging. Adapter auto-selects KV when
+  KV_REST_API_URL exists.
+- Signing/staff secrets are Francis-pasted only; public key served from
+  env (`ERANOS_SIGNING_PUBLIC_KEY`), key document 404s honestly until set.
