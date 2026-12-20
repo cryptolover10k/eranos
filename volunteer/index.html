@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eranos — Give an hour. Keep the proof.</title>
+<meta name="description" content="Find volunteer shifts by asking charities' own volunteer desks, with your permission every time. Your profile stays on your device; every hour comes back as a signed record anyone can verify.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="assistant.css">
+<script type="module" src="site.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="lockup" href="#/" aria-label="Eranos home">
+      <span class="lockup-word">eranos<span class="lockup-dot" aria-hidden="true">.</span></span>
+      <small>Give an hour. Keep the proof.</small>
+    </a>
+    <button class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="side-nav">Menu</button>
+    <nav id="side-nav" aria-label="Eranos">
+      <a href="#/" data-nav="find">Find shifts</a>
+      <a href="#/mine" data-nav="mine">My shifts</a>
+      <a href="#/passport" data-nav="passport">Hours passport</a>
+      <a href="#/settings" data-nav="settings">Settings</a>
+      <a href="#/activity" data-nav="activity">Activity</a>
+      <a href="#/conformance" data-nav="conformance">Conformance</a>
+      <a href="#/about" data-nav="about">About &amp; privacy</a>
+    </nav>
+    <div class="profile-card" id="profile-card"></div>
+    <p class="model-line mono" id="model-line"><a href="#/settings">Model: connect your key</a></p>
+  </aside>
+  <main id="main">
+    <div id="view" tabindex="-1"></div>
+
+    <section id="assistant" class="assistant panel" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Ask Eranos</h2>
+      <p>I help you find volunteer shifts by asking charities' own volunteer desks.
+      Each charity is contacted only after you agree on its consent card.</p>
+      <div class="sends-keeps" aria-label="What is sent and what stays here">
+        <div><h3>Sends</h3><ul><li>Time window</li><li>Skills</li></ul></div>
+        <div><h3>Keeps here</h3><ul><li>Your name</li><li>Your profile</li><li>Your AI key</li></ul></div>
+      </div>
+      <p class="assistant-note">Your messages and the page data you share go to the AI model
+      provider you choose. Bring your own key (Otari or OpenRouter) in the settings below;
+      your key goes only to that router, never to a charity.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays,
+      the assistant could not load. You can still use the page directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+    <footer class="foot">
+      <p>Sample charities and people are fictional. Everyone brings something to the table.</p>
+      <p class="mono"><a href="verify/">Verify a record</a> · <a href="agent-manifest.json">agent-manifest.json</a> · <a href="eranos_helper.network.json">eranos_helper.network.json</a></p>
+    </footer>
+  </main>
+</div>
+<div id="dialog-root"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

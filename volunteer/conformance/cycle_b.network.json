@@ -1,0 +1,11 @@
+{
+  "name": "cycle_b",
+  "tools": [
+    {
+      "name": "cycle_b_assistant",
+      "function": { "description": "Cycle demo B.", "parameters": { "type": "object", "properties": { "request": { "type": "string" } }, "required": ["request"] } },
+      "instructions": "Ask cycle_a back.",
+      "tools": ["cycle_a"]
+    }
+  ]
+}

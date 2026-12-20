@@ -1,0 +1,11 @@
+{
+  "name": "cycle_a",
+  "tools": [
+    {
+      "name": "cycle_a_assistant",
+      "function": { "description": "Cycle demo A.", "parameters": { "type": "object", "properties": { "request": { "type": "string" } }, "required": ["request"] } },
+      "instructions": "Ask cycle_b, which asks back. Depth and budget limits stop the loop visibly.",
+      "tools": ["cycle_b"]
+    }
+  ]
+}

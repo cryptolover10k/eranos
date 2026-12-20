@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verify a signed hours record — Eranos</title>
+<meta name="description" content="Check an Eranos signed hours record against the charity's published key. No account needed; nothing is uploaded.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+<main style="margin:0 auto;max-width:820px">
+  <p class="lockup-word" style="color:var(--grove)">eranos<span class="lockup-dot">.</span></p>
+  <p class="eyebrow">Verify a record</p>
+  <h1>Is this record genuine?</h1>
+  <p>No account needed. Paste a signed record, open a verify link, or import a
+  passport file. Checking happens in your browser against the charity's
+  published key — nothing is uploaded, and a verify link keeps the record in
+  the part of the link that is never sent to a server.</p>
+  <section class="panel tint">
+    <label>Signed record JSON
+      <textarea class="paste mono" id="paste-record" placeholder='{"record": {...}, "sig": "..."}'></textarea></label>
+    <p><button class="primary" id="check-record">Check it</button>
+    <label class="btn ghost" style="cursor:pointer">Import file
+      <input type="file" id="import-file" accept="application/json" hidden></label></p>
+    <div id="verify-result" aria-live="polite"></div>
+  </section>
+  <section class="panel">
+    <h2>What “genuine” means</h2>
+    <ul>
+      <li>The charity's published Ed25519 key signed exactly this record — name, shift, date and hours.</li>
+      <li>Change one character and it stops verifying. A revoked key makes its records not genuine.</li>
+      <li>It proves the charity signed it, not that the hours happened. The volunteer name is self-typed at sign-up.</li>
+      <li>Sample charities are fictional.</li>
+    </ul>
+    <p><a href="../">Find volunteer shifts with Eranos</a></p>
+  </section>
+</main>
+<script type="module" src="verify.js"></script>
+</body>
+</html>

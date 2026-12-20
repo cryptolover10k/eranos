@@ -1,0 +1,3 @@
+# Host-agnostic: static site only, no functions on the volunteer origin.
+[build]
+  publish = "."

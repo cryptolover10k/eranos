@@ -1,0 +1,52 @@
+// Standalone public verifier (spec §3.3, §9.3E). No sidebar, no assistant,
+// no account. Record arrives in the URL fragment or by paste/file import.
+import { charityByOrigin } from "../lib/charities.mjs";
+import { envelopeFromFragment, parseEnvelopes, verifyRecord } from "../lib/verify.mjs";
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+async function show(envelopes) {
+  const box = document.querySelector("#verify-result");
+  box.innerHTML = "<p>Checking…</p>";
+  const parts = [];
+  for (const env of envelopes) {
+    const v = await verifyRecord(env, (url) => {
+      // On loopback, sample charities serve their key from the dev origin.
+      const charity = charityByOrigin(env.record.charity_origin);
+      const local = ["localhost", "127.0.0.1", "::1"].includes(location.hostname);
+      return fetch(charity && local
+        ? `${charity.devOrigin}/.well-known/eranos-signing-key.json` : url);
+    });
+    const r = env.record;
+    parts.push(`<div class="result-box ${v.status}">
+      <h3>${v.status === "genuine" ? `✓ Genuine: signed by ${esc(r.charity_name)}`
+        : v.status === "cant_check" ? "Can't check"
+        : v.status === "unknown_key" ? "✕ Not genuine (unknown key)" : "✕ Not genuine"}</h3>
+      <p>${esc(v.reason)}</p>
+      <p>${esc(r.volunteer_name)} · ${esc(r.shift_title)} · ${r.hours} hours · ${esc(r.date)}</p>
+      <p class="mono">key from ${esc(r.charity_origin)}${v.fingerprint ? ` · fingerprint ${esc(v.fingerprint)}` : ""} · record ${esc(r.record_id)}</p>
+    </div>`);
+  }
+  box.innerHTML = parts.join("") ||
+    `<div class="result-box cant_check"><p>No signed records found in that text.</p></div>`;
+}
+
+document.querySelector("#check-record").addEventListener("click", () => {
+  try { show(parseEnvelopes(document.querySelector("#paste-record").value)); }
+  catch { document.querySelector("#verify-result").innerHTML =
+    `<div class="result-box not_genuine"><p>That is not JSON, so it is not a signed record.</p></div>`; }
+});
+document.querySelector("#import-file").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try { show(parseEnvelopes(await file.text())); }
+  catch { document.querySelector("#verify-result").innerHTML =
+    `<div class="result-box not_genuine"><p>That file is not a passport export.</p></div>`; }
+});
+
+const fromFragment = envelopeFromFragment(location.hash);
+if (fromFragment) {
+  document.querySelector("#paste-record").value = JSON.stringify(fromFragment, null, 2);
+  show([fromFragment]);
+}

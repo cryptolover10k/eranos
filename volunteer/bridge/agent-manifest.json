@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "eranos_helper"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

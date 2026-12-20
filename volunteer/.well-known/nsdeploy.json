@@ -1,0 +1,17 @@
+{
+  "exports": [
+    {
+      "aliases": [
+        "eranos_helper"
+      ],
+      "front_man": "eranos_helper",
+      "network": "eranos_helper",
+      "url": "eranos_helper"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  },
+  "protocol": "nsdeploy-link/v1"
+}

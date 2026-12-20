@@ -1,0 +1,11 @@
+{
+  "name": "invalid_demo",
+  "tools": [
+    {
+      "name": "invalid_assistant",
+      "function": { "description": "Deliberately broken demo network.", "parameters": { "type": "object", "properties": { "request": { "type": "string" } }, "required": ["request"] } },
+      "instructions": "This fixture names a tool that does not exist, so the runtime refuses it visibly.",
+      "tools": ["website_tool_that_does_not_exist"]
+    }
+  ]
+}
