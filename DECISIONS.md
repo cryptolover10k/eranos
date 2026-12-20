@@ -180,3 +180,16 @@ written. **Francis to confirm.**
 - Devpost registration for Eranos (Francis), and the exact team/domain
   names for the five origins.
 - Phase 2 design decision: structured shift data path (conflict 4).
+
+## Decision 2026-12-20: hosting (Francis)
+
+Francis chose **Vercel + govmind.xyz, build host-agnostic** over Netlify-everywhere.
+
+- Five demo origins as Vercel projects on govmind.xyz subdomains
+  (exact names to confirm before deploy; nothing deployed yet).
+- Charity data behind a storage adapter interface with three implementations:
+  local file store (dev/tests), Vercel KV/Upstash Redis (demo charities;
+  atomic operations for sign-up idempotency and spot counts), and Netlify
+  Blobs (desk-template's 20-minute path for real charities, with a Vercel
+  variant documented).
+- No deployment, account creation, or DNS change without Francis's go-ahead.
