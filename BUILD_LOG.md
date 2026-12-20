@@ -345,3 +345,12 @@ Not yet proven: private/public pair match + signing live (needs
 Francis staff sign-in: mark attended, sign, collect, verify; also
 delete the two KV TEST bookings). Then real model request (Otari),
 live page-check P1-P6 from non-VM network.
+
+## 2026-12-20 live signing proof (Francis staff sign-in)
+Francis signed in at riverside-foodbank /desk/ with his passcode, marked
+RFB-SH-A3CX attended and signed record RFB-R-RM3B (screenshot supplied).
+Collect via live API (booking code + phone last4) returned the envelope;
+verifyEnvelope against live /.well-known/eranos-signing-key.json:
+genuine, "Signature valid.", fingerprint 7b63 b229 d089 a9ed.
+Tampered hours: not_genuine. Private/public pair match proven live.
+Pagemates KV TEST booking PAG-SH-ZPF4 still unsigned (optional repeat).
