@@ -1,0 +1,120 @@
+# Eranos build log
+
+## 20 Dec 2026 — phase 0–1 (spec §12, 21–22 Dec row, started early)
+
+Environment: Node v24.22.1, git 2.43.0. No API key used or requested.
+Nothing deployed, no accounts created, nothing pushed.
+
+### Read in full
+- `ERANOS_SPEC.md` (Francis's spec).
+- Upstream `docs/worldwide_agentic_web_mvp_spec.md` (MVP Profile 0.3).
+- `skills/agentify-website/SKILL.md` and all references:
+  `network_design.md`, `site_actions.md`, `linking.md`,
+  `bundle_and_hosting.md`, `live_url_mode.md`; `runtime/README.md`.
+- `docs/quickstart.md`, `docs/providers/otari.md`.
+- The three examples (READMEs, manifests, networks, bridge actions):
+  guesthouse (2 agents), harbor tours (3 agents), pizza (1 agent);
+  `examples/marrow_point_deployment.md`.
+- `conformance/README.md`: official Stage 1 checker is
+  `conformance/check_site.mjs`, the same script judges run.
+
+### Clone
+```
+$ git clone --depth 1 https://github.com/cognizant-ai-labs/agentic-web upstream-agentic-web
+Cloning into 'upstream-agentic-web'...
+$ git -C upstream-agentic-web log -1 --format='%H %ad %s' --date=iso
+588a6b150af31d513a3a8df1be2349d51eabeb58 2026-12-19 12:17:32 -0800 Merge pull request #289 from saravana87/add-nijama
+```
+HTTPS clone worked directly; no proxy helper needed. The clone lives inside
+`~/workspace/eranos/` and is excluded from this repo via `.gitignore`.
+
+### Example build checks — all pass
+`node skills/agentify-website/scripts/build_network.mjs examples/<site>/<network>.hocon --manifest examples/<site>/agent-manifest.json --check`
+for each example ended:
+```
+OK: these files are up to date:
+  - examples/guesthouse_agentified/tidewhistle_guesthouse.network.json
+  ...
+exit=0
+```
+Same `OK` + `exit=0` for harbor tours and pizza. Front-agent instruction
+sizes: guesthouse 4,995 chars, harbor tours 4,996, pizza 4,230 (build warns
+above ~5,000). Each build printed the expected "Before hosting" note that
+loopback partner URLs must be replaced with https URLs before hosting.
+
+### Example tests — 127/127 pass, no model key
+```
+$ node --test "examples/guesthouse_agentified/tests/*.test.mjs"
+ℹ tests 36 / ℹ pass 36 / ℹ fail 0
+$ node --test "examples/harbor_tours_agentified/tests/*.test.mjs"
+ℹ tests 59 / ℹ pass 59 / ℹ fail 0
+$ node --test "examples/marrow_point_pizza_agentified/tests/*.test.mjs"
+ℹ tests 32 / ℹ pass 32 / ℹ fail 0
+```
+Per-call prompt sizes printed by the tests: guesthouse 7,044 chars system +
+6,927 tool definitions; harbor 7,045 + 4,696; pizza 6,279 + 4,997.
+
+### Three sites served on separate local origins
+```
+node skills/agentify-website/scripts/serve_site.mjs examples/guesthouse_agentified --port 8080 --open-as 127.0.0.1
+node skills/agentify-website/scripts/serve_site.mjs examples/harbor_tours_agentified --port 8081 --open-as localhost
+node skills/agentify-website/scripts/serve_site.mjs examples/marrow_point_pizza_agentified --host ::1 --port 8083
+Open http://127.0.0.1:8080/
+Open http://localhost:8081/
+Open http://[::1]:8083/
+guesthouse 200 / harbor 200 / pizza 200   (agent-manifest.json)
+Access-Control-Allow-Origin: *            (on the public manifest)
+```
+Servers were stopped after the checks.
+
+### Partner checks — all six directions pass
+`check_partner.mjs <partner network URL> --origin <caller origin>` for every
+ordered pair of the three sites, plus the guesthouse network with no
+`--origin`. Verbatim endings:
+```
+OK: http://localhost:8081/marrow_point_harbor_tours can be called from http://127.0.0.1:8080.
+OK: http://[::1]:8083/little_oven_pizza can be called from http://127.0.0.1:8080.
+OK: http://127.0.0.1:8080/tidewhistle_guesthouse can be called from http://localhost:8081.
+OK: http://[::1]:8083/little_oven_pizza can be called from http://localhost:8081.
+OK: http://127.0.0.1:8080/tidewhistle_guesthouse can be called from http://[::1]:8083.
+OK: http://localhost:8081/marrow_point_harbor_tours can be called from http://[::1]:8083.
+OK: http://127.0.0.1:8080/tidewhistle_guesthouse can be called from other sites.
+```
+(One run of three pairs first failed with `Unexpected argument` because my
+shell quoting dropped `--origin`; rerun correctly, all OK. Recorded here so
+the log stays honest.)
+
+### Official conformance checker on the local guesthouse example
+```
+$ node conformance/check_site.mjs http://127.0.0.1:8080/ --local-site --scripted-only --chrome /opt/meta-chromium/chrome
+Page check: stopped with an error ... (Chrome did not start: it exited with code 13.
+  ... Hatch WebGL domain policy is required for browser startup)
+Result: FAIL. The files meet the Stage 1 criteria, but the page check didn't finish ...
+```
+Playwright's Chromium then failed as root without `--no-sandbox` (exit 1,
+same "files meet the Stage 1 criteria" result). With a `--no-sandbox`
+wrapper around that Chromium:
+```
+$ node conformance/check_site.mjs http://127.0.0.1:8080/ --local-site --scripted-only --chrome /tmp/eranos-logs/chrome-nosandbox.sh
+exit=0
+26 PASS lines; one WARN: S2 site.https (loopback http, expected locally)
+Page check: turn A ... call website_get_guesthouse_state {} ... turn A ended: the page showed the answer.
+Page check: turn C sent: "Please ask your partner site for help."
+Page check:   the page asked "🔗 Contact Little Oven Pizza on your behalf? [::1]:8083 · est. ~170 tokens ..."
+Page check:   the check answered No to "🔗 Contact Little Oven Pizza on your beh…" (pressed "Decline").
+PASS    P5 page.partner: The page asks before it contacts a partner (§3.2, §4)
+PASS    P6 page.key: The visitor's key goes only to the model router (§4)
+Result: PASS. The files and the page meet the Stage 1 criteria. The check skipped the real model request (--scripted-only), so it didn't confirm that a real model accepts the page's requests.
+```
+So the full Stage 1 path works locally without any key; the only unproven
+step is the one real model request, which needs an Otari key in
+`CONFORMANCE_OTARI_API_KEY` (judges supply theirs; Francis's is needed for
+our own pre-submission run).
+
+### Scaffold created
+`volunteer/`, `charities/{riverside-foodbank,paws-shelter,pagemates,commons-garden}/`,
+`desk-template/` (with `runtime/` copied unchanged from upstream, 2.0 MB),
+`conformance/`, `brand/` — stub READMEs only, no UI yet. `DECISIONS.md`
+records 13 conflicts/gaps, the hosting comparison and open questions.
+Known missing inputs: `eranos-logo-files.zip` and the design canvas were
+not supplied; logo not redrawn.
