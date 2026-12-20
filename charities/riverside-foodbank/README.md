@@ -1,3 +1,14 @@
+# Riverside Food Bank — sample charity desk (fictional)
+
+**Riverside Food Bank is a fictional sample charity** I created for Eranos judging,
+live at https://riverside-foodbank.govmind.xyz and labelled "Sample charity" on
+every page. It runs the reusable [desk template](../../desk-template/)
+unchanged apart from its skin and rolling seed shifts. Real charities:
+follow the [20-minute desk-template guide](../../desk-template/README.md)
+and use your own store and signing key.
+
+---
+
 # Eranos volunteer desk template
 
 Give an hour. Keep the proof.

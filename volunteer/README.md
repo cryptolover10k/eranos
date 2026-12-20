@@ -1,6 +1,7 @@
 # Eranos volunteer site
 
-Give an hour. Keep the proof.
+Give an hour. Keep the proof. Live at https://eranos.govmind.xyz —
+see the [root README](../README.md) for the full story and evidence.
 
 Static site, separate origin. Find shifts (sentence builder, charity tiles,
 runtime consent card per charity), private on-device profile, deterministic
@@ -30,7 +31,7 @@ page. Sample charities are fictional and labelled.
   charity's own page; `/verify` is standalone.
 - Fonts are self-hosted woff2 (Fraunces, DM Sans, DM Mono; OFL licences in
   `fonts/`). The vendored Ed25519 fallback is `@noble/ed25519` (MIT, in
-  `vendor/`). Text lockup only — the logo zip was not supplied.
+  `vendor/`). Logo assets are crops from the brand sheet I supplied (see ../brand/).
 
 ## Local development
 
@@ -41,4 +42,4 @@ page. Sample charities are fictional and labelled.
 Charity dev origins: riverside 127.0.0.1:8091, paws localhost:8092,
 pagemates [::1]:8093, commons localhost:8094 (phase 2 dev servers).
 Production peer URLs in the `.hocon`/manifest are the govmind.xyz
-subdomains; nothing is deployed yet.
+subdomains; the site is live at https://eranos.govmind.xyz.
