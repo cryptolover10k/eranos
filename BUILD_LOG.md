@@ -164,3 +164,50 @@ real model request (no API key; judges supply theirs); bridge write
 windows end-to-end from a real volunteer origin (phase 3); production
 deploy (needs Francis's go-ahead, exact origin names, env secrets set by
 him in dashboards).
+
+## Phase 3 — volunteer site (2026-12-20, started early)
+
+Built: `volunteer/` one-page hash-routed app (sidebar shell, sentence
+builder, charity tiles max 4, private profile, styled runtime consent card
+with Sends/Keeps-here copy, results tickets sorted Meets → Ask first →
+Doesn't meet, shift ticket, sign-up stepper + charity-window preview,
+My shifts + collect, Hours passport stamps, Settings/Activity, Conformance
+7 demos, About/privacy), `eranos_helper.hocon` (front agent 3,615
+instruction chars, internal `shift_explainer`, 4 charity peers, closed peer
+policy, BYOK-first Otari router), standalone `/verify` (WebCrypto Ed25519 +
+vendored noble fallback, fragment links, file import), self-hosted fonts,
+conformance fixtures (invalid, cycle a/b). Text lockup only.
+
+Evidence (real output, 2026-12-20):
+- Volunteer unit tests **20/20** (`npm test` in volunteer/): checkShift all
+  verdicts + age-band/certificate-expiry/language/lift edges, partner
+  request <140 chars with privacy guard (no name/phone/profile/code),
+  verifier genuine/tamper/revoked/unknown-key/can't-check, fragment
+  round-trip. Desk tests still **8/8** after the windows fix.
+- `build_network.mjs` + `--check` OK for eranos_helper (one accepted
+  partner_rules warning, see DECISIONS).
+- `check_partner.mjs` from volunteer origin http://127.0.0.1:8090:
+  **all 4 charities OK**, plus eranos_helper callable from other sites.
+- Official `conformance/check_site.mjs --scripted-only` on the volunteer
+  site (loopback dev variant): **Result: PASS**, 25 PASS, 1 expected
+  loopback-HTTPS WARN, incl. P1 page.runs, P3 grounded, P5
+  consent-before-partner, P6 key-only-to-router. First run FAILED P1
+  (first-visit profile modal blocked the chat); fixed to an inline
+  invitation and re-passed.
+- Full local e2e (`volunteer/scripts/e2e.mjs`, scripted model, no key,
+  5 origins): profile → Ask 3 charities → 3 consent cards (asserted no
+  profile data on card) → tickets with Meets/Ask first/Doesn't meet →
+  Saturday kitchen prep ticket → sign-up window on charity origin
+  (127.0.0.1:8091) → booking code saved via sly_data → staff login/mark
+  attended/sign → collect window on charity origin → passport stamp,
+  signature valid → /verify link Genuine → tampered hours Not genuine.
+  **E2E PASS.** 12 real screenshots in `build-evidence/` (incl. 360px
+  phone layout, 0px horizontal overflow). This e2e found the phase 2
+  write-window `cfg` bug; fixed and charities regenerated.
+- Secret/CDN scan of volunteer/ (outside runtime/): no keys, no CDN;
+  only govmind.xyz peers, Otari router, loopback dev origins.
+
+Unproven: one real model request (no API key; judges supply theirs);
+production deploy + DNS + Vercel KV (phase 4, Francis's go-ahead);
+publisher-funded proxy vs BYOK-first (Francis); logo/canvas (not supplied);
+Lighthouse accessibility score (not run).

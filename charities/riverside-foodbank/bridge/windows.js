@@ -65,7 +65,8 @@ export class SignUpWindow {
     return new Promise((resolve) => SignUpWindow.show(shift, context, resolve));
   }
   static async show(shift, context, resolve) {
-    const { cfg, main } = await shell(
+    const cfg = await config();
+    const { main } = await shell(
       `Sign up with ${cfg.name}`,
       `The assistant on ${callerHost(context)} asked us to sign you up. Type your details here, not in the chat. Its assistant gets only the shift summary; your booking code is shown to you privately.`,
     );
@@ -144,7 +145,8 @@ export class CollectWindow {
     return new Promise((resolve) => CollectWindow.show(context, resolve));
   }
   static async show(context, resolve) {
-    const { cfg, main } = await shell(
+    const cfg = await config();
+    const { main } = await shell(
       `Collect your hours from ${cfg.name}`,
       `The assistant on ${callerHost(context)} asked us for your signed records. Type your booking code here, not in the chat. The records go back privately; no agent sees them.`,
     );

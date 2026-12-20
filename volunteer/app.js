@@ -42,7 +42,7 @@ function windows(now = new Date()) {
   const satAm = nextDow(6, 9), satPm = nextDow(6, 13), sunAm = nextDow(0, 10);
   const weekEnd = at(7, 23);
   return [
-    { id: "sat-morning", label: label(satAm, "morning"), whenLabel: `${fmtDay(satAm)} ${fmtDate(satAm)} 9:00-13:00`, from: satAm.toISOString(), to: at((satAm - now) / 864e5, 13).toISOString() },
+    { id: "sat-morning", label: label(satAm, "morning"), whenLabel: `${fmtDay(satAm)} ${fmtDate(satAm)} 9:00-13:00`, from: satAm.toISOString(), to: new Date(satAm.getTime() + 4 * 36e5).toISOString() },
     { id: "sat-afternoon", label: label(satPm, "afternoon"), whenLabel: `${fmtDay(satPm)} ${fmtDate(satPm)} 13:00-17:00`, from: satPm.toISOString(), to: new Date(satPm.getTime() + 4 * 36e5).toISOString() },
     { id: "sun-morning", label: label(sunAm, "morning"), whenLabel: `${fmtDay(sunAm)} ${fmtDate(sunAm)} 10:00-13:00`, from: sunAm.toISOString(), to: new Date(sunAm.getTime() + 3 * 36e5).toISOString() },
     { id: "this-week", label: "this week", whenLabel: `this week to ${fmtDay(weekEnd)} ${fmtDate(weekEnd)}`, from: now.toISOString(), to: weekEnd.toISOString() },
@@ -321,6 +321,11 @@ function viewFind(view) {
   view.innerHTML = `
     <p class="eyebrow">Find shifts</p>
     <h1>Give an hour where it counts.</h1>
+    ${Store.profile() ? "" : `<div class="panel tint"><h2>First visit? Set up your private profile</h2>
+      <p>Age band, certificates, lifting, languages, home area — kept on this device only,
+      so requirement checks can run here. Skip it and unknowns become “Ask first”.</p>
+      <p><button class="primary" id="setup-profile">Set up my profile</button>
+      <button class="ghost" id="skip-profile">Skip for now</button></p></div>`}
     <div class="sentence"><p>I'm free on
       <button type="button" class="slot" data-slot="when" aria-expanded="${openSlot === "when"}">${esc(w.label)}<span class="chev">▾</span></button>
       within <button type="button" class="slot" data-slot="distance" aria-expanded="${openSlot === "distance"}">${s.distanceKm} km<span class="chev">▾</span></button>
@@ -389,6 +394,8 @@ function viewFind(view) {
     Store.saveSearch({ ...s, charities });
     render();
   }));
+  $("#setup-profile")?.addEventListener("click", () => profileDialog(true));
+  $("#skip-profile")?.addEventListener("click", () => { Store.saveProfile({ skipped: true }); render(); });
   $("#ask-btn").addEventListener("click", () => askViaAssistant());
   $("#ask-direct").addEventListener("click", () => askDirectly());
   $("#add-charity").addEventListener("submit", (e) => {
@@ -953,5 +960,6 @@ if (typeof window !== "undefined") {
   });
   render();
   App.watchSlyData();
-  if (!Store.profile()) profileDialog(true);
+  // First visit: an inline invitation on Find shifts, not a modal — the
+  // assistant and the conformance checker must be usable immediately.
 }

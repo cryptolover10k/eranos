@@ -216,3 +216,40 @@ Francis chose **Vercel + govmind.xyz, build host-agnostic** over Netlify-everywh
   rejects `*.localhost` over http, so Commons Garden dev origin is
   `localhost:8094` (distinct origin by port). Production subdomains are
   unaffected.
+
+## Phase 3 resolutions (2026-12-20)
+
+- **Conflict 13 final:** the profile never enters `sly_data`.
+  `website_check_shifts` reads it from Eranos-origin localStorage inside the
+  action and returns only verdicts. Front agent `allow` is
+  from_downstream + to_upstream for `booking_code`/`signed_records` only —
+  no `to_downstream`, so codes/records are never sent to a peer.
+- **Saving sly_data:** the model cannot pass booking codes or envelopes to
+  `website_save_booking`/`website_save_records` (it never sees them), so the
+  page watches `engine.slyData` and saves them itself; records are verified
+  before entering the passport. The actions remain as the model's signal and
+  validate their (code-free) input.
+- **BYOK-first shipped:** manifest router is hosted Otari with
+  Connect with Otari/OpenRouter; no publisher-funded proxy (conflict 6 still
+  Francis's decision). Without a key the page still works: direct checks
+  fetch public `/api/shifts` after a page permission dialog, sign-up/collect
+  link to the charity's own page. That is the spec's "page works if the
+  assistant fails", not a demo mode.
+- **partner_rules deviation:** build_network warns ours differs from the
+  template. Deliberate: the template tells the agent to "give its code or
+  order number"; Eranos booking codes must never pass through the model
+  (conflict 5), so our rule says the opposite. One warning, accepted.
+- **Dev variant:** committed `volunteer/` peers are the production
+  govmind.xyz URLs. `scripts/build-dev.mjs` generates a loopback-peer copy
+  in /tmp for local runs; the page itself picks dev charity origins on
+  loopback hostnames. Production records will carry the production
+  `charity_origin`; the passport verifier maps it to the dev origin locally.
+- **First-visit profile** is an inline invitation, not a modal: a modal on
+  load blocked the assistant (conformance P1 failed) — found by the judges'
+  checker, fixed, re-passed.
+- **Phase 2 bug found by phase 3 e2e:** charity write windows used `cfg`
+  before destructuring it, so sign-up/collect windows rendered blank.
+  Fixed in desk-template, charities regenerated (diff: windows.js only).
+- Fonts self-hosted variable woff2 (Fraunces, DM Sans, DM Mono, OFL);
+  Ed25519 fallback is vendored `@noble/ed25519` 2.2.3 (MIT) in
+  `volunteer/vendor/`. Text lockup only; logo zip/canvas still not supplied.
