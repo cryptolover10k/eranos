@@ -7,6 +7,7 @@ import { CHARITIES, charityByOrigin, charityBySlug, charityOrigin } from "./lib/
 import { VERDICT_LABEL, checkShift, distanceKm, sortTickets } from "./lib/check.mjs";
 import { collectRequest, partnerRequest, signUpRequest } from "./lib/request.mjs";
 import { Store } from "./lib/store.mjs";
+import { windows } from "./lib/windows.mjs";
 import { envelopeToFragment, parseEnvelopes, verifyRecord } from "./lib/verify.mjs";
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -33,21 +34,6 @@ const CERTS = [
   { id: "dbs_enhanced", label: "DBS enhanced" },
   { id: "driving_licence", label: "Driving licence" },
 ];
-
-// Rolling time windows so sample queries never go stale (conflict 10).
-function windows(now = new Date()) {
-  const at = (addDays, h) => { const d = new Date(now); d.setDate(d.getDate() + addDays); d.setHours(h, 0, 0, 0); return d; };
-  const nextDow = (dow, h) => { let add = (dow - now.getDay() + 7) % 7; if (add === 0 && at(0, h) <= now) add = 7; return at(add, h); };
-  const label = (d, part) => `${fmtDay(d)} ${fmtDate(d)}, ${part}`;
-  const satAm = nextDow(6, 9), satPm = nextDow(6, 13), sunAm = nextDow(0, 10);
-  const weekEnd = at(7, 23);
-  return [
-    { id: "sat-morning", label: label(satAm, "morning"), whenLabel: `${fmtDay(satAm)} ${fmtDate(satAm)} 9:00-13:00`, from: satAm.toISOString(), to: new Date(satAm.getTime() + 4 * 36e5).toISOString() },
-    { id: "sat-afternoon", label: label(satPm, "afternoon"), whenLabel: `${fmtDay(satPm)} ${fmtDate(satPm)} 13:00-17:00`, from: satPm.toISOString(), to: new Date(satPm.getTime() + 4 * 36e5).toISOString() },
-    { id: "sun-morning", label: label(sunAm, "morning"), whenLabel: `${fmtDay(sunAm)} ${fmtDate(sunAm)} 10:00-13:00`, from: sunAm.toISOString(), to: new Date(sunAm.getTime() + 3 * 36e5).toISOString() },
-    { id: "this-week", label: "this week", whenLabel: `this week to ${fmtDay(weekEnd)} ${fmtDate(weekEnd)}`, from: now.toISOString(), to: weekEnd.toISOString() },
-  ];
-}
 
 function defaultSearch() {
   const w = windows()[0];

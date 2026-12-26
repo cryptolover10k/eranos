@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { checkShift, distanceKm, sortTickets } from "../lib/check.mjs";
 import { collectRequest, partnerRequest, requestLeaks, signUpRequest } from "../lib/request.mjs";
+import { windows } from "../lib/windows.mjs";
 
 const TODAY = new Date("2026-12-20T12:00:00Z");
 const shift = (requirements) => ({ id: "s1", start: "2026-12-26T09:00:00Z", requirements });
@@ -121,4 +122,18 @@ test("certificate with unparseable expiry asks, never silently meets", () => {
   const r = checkShift({ certificates: [{ id: "food_hygiene_l2", validUntil: "next year" }] },
     shift([{ type: "certificate", value: "food_hygiene_l2", label: "Food hygiene" }]), TODAY);
   assert.equal(r.verdict, "ask_first");
+});
+
+test("default window is next Saturday 9:00-13:00 on every weekday", () => {
+  for (let offset = 0; offset < 7; offset++) {
+    const day = new Date(2026, 11, 27 + offset, 10, 0, 0); // Sun..Sat
+    const w = windows(day)[0];
+    const from = new Date(w.from), to = new Date(w.to);
+    assert.equal(w.id, "sat-morning");
+    assert.equal(from.getDay(), 6, day.toDateString());
+    assert.equal(from.getHours(), 9);
+    assert.equal(to - from, 4 * 36e5);
+    assert.ok(from > day, `${day} -> ${from}`);
+    assert.ok(from - day <= 7 * 86400_000);
+  }
 });

@@ -388,3 +388,56 @@ meeting, sign-up non-string fields refused cleanly, signed hours
 validated (0 < h <= 24), staff shift upsert validated. One harness
 expectation corrected. After: scenarios 52/52, desk tests 11/11,
 volunteer tests 21/21. Charities regenerated from desk-template.
+
+## 2026-12-26 judge-ready polish (Francis approved)
+
+Audit fixes, all redeployed to the five Vercel projects (eranos
+dpl_3edGvrK7ifKQzaS6A8NdHwoaMXtG, riverside-foodbank
+dpl_95HVWMJayjVLZpKEGLG1xq3ukdFD, paws-shelter
+dpl_8D4o4dcmt7C929dRVAnJ5YUah7TE, pagemates
+dpl_DR91j33cue9b4Cjc1sKcUvjC5oxY, commons-garden
+dpl_E7J7HKhiiYHqDKno9KtsW9za1Ms9):
+
+- **Critical: empty default search.** Seeds materialised one weekly cycle
+  and only re-seeded when no future shift remained, so on 26 Dec the
+  default window (Sat 2 Jan 09:00-13:00) returned zero shifts live.
+  Seeds now materialise two cycles and top up additively/idempotently:
+  existing shifts are never rewritten (filled counts, cancelled/full
+  status, bookings and signed records in KV survive), only past unbooked
+  seed shifts are pruned. Pinned by a scenario: default window has
+  shifts at each of the four charities on any weekday, from aged state.
+  Live after redeploy: 2 Jan window returns Riverside 2, Paws 1,
+  Pagemates 1, Commons Garden 1.
+- Charity static HTML stamped per charity at build time
+  (`__CHARITY_*__` placeholders in desk-template index/volunteer/desk
+  pages; title, name, tagline, about, address, meta description, OG).
+  Charities regenerated; build fails on any unstamped placeholder.
+- API HEAD mirrors GET with body stripped; OPTIONS returns 204 + CORS
+  on the public reads only (`/api/shifts`, `/api/desk-info`, signing-key
+  document); business endpoints still 404 with no CORS header.
+- `links.json` published (`{"networks":{}}`) on all five origins instead
+  of a CORS rule for a missing file; the runtime fetches it and treats
+  empty as no published link overrides.
+- README: tests badge corrected 28/28 -> 35/35 (desk 13/13 + volunteer
+  22/22), scenarios 56/56, verify-live 18/18 on 26 Dec, conformance
+  wording softened to the backed claim (21/21 live file checks 20 Dec;
+  25-check scripted PASS locally 26 Dec incl. P1/P3/P5/P6, re-run today
+  on the dev variant; live page-level run from outside the build
+  network still owed).
+- UX check: 360px viewport 0px horizontal overflow (volunteer, /verify,
+  charity home + volunteer pages, headless Chrome), 3px focus-visible
+  outline, all images have alt text, BYOK copy already explicit.
+  Lighthouse (volunteer home, local dev server): Performance 80,
+  Accessibility 100, Best practices 100, SEO 100. One small fix:
+  sidebar lockup aria-label now includes its visible text.
+- `docs/submission-assets.md` indexes the six fresh Devpost screenshots
+  (viewed, kept; consent card cropped at top, logo out of frame),
+  live links, judge 90-second path and January remaining items.
+
+Evidence: desk tests 13/13, volunteer tests 22/22, scenarios 56/56,
+verify-live 18 passed 0 failed after redeploy, live HEAD 200 / OPTIONS
+204+CORS / OPTIONS sign-up 404, links.json 200 CORS * on all origins,
+per-charity titles served. No secrets, no purchases, no Devpost
+submission. January: proxy-vs-BYOK decision, one real-model run + live
+page-level conformance from outside the build network, Francis-voice
+demo video <2 min, submit by 8 Jan 2027 (deadline 11 Jan 17:00 Lagos).

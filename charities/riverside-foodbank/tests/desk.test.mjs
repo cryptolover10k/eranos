@@ -29,7 +29,7 @@ const config = {
   ],
 };
 
-function makeDesk(store = new MemoryStore()) {
+function makeDesk(store = new MemoryStore(), now) {
   const keys = generateKeyPair();
   const env = {
     ERANOS_SIGNING_PRIVATE_KEY: keys.privateKeyPkcs8,
@@ -37,7 +37,7 @@ function makeDesk(store = new MemoryStore()) {
     ERANOS_SIGNING_KID: "2026-12",
     ERANOS_STAFF_PASSCODE: "test-passcode",
   };
-  return { desk: createDesk({ store, config, env }), env, keys };
+  return { desk: createDesk({ store, config, env, ...(now ? { now } : {}) }), env, keys };
 }
 
 test("canonical JSON is key-order independent and stable", () => {
@@ -45,10 +45,11 @@ test("canonical JSON is key-order independent and stable", () => {
   assert.equal(canonicalJson({ hours: 3.0 }), '{"hours":3}');
 });
 
-test("seed shifts materialise in the future with public fields", async () => {
+test("seed shifts materialise two weekly cycles in the future with public fields", async () => {
   const { desk } = makeDesk();
   const out = await desk.listShifts();
-  assert.equal(out.shifts.length, 1);
+  assert.equal(out.shifts.length, 2);
+  assert.equal(new Date(out.shifts[1].start) - new Date(out.shifts[0].start), 7 * 86400_000);
   assert.ok(new Date(out.shifts[0].end) > new Date());
   assert.equal(out.shifts[0].placesLeft, 1);
   assert.equal(out.sample, true);
@@ -195,4 +196,49 @@ test("cancelled seed shift does not resurrect; invalid staff input refused", asy
   assert.equal((await desk.signUp({ shiftId: shift.id, name: "Ada", phone: "07700900123", requestId: "r1" })).ok, false);
   assert.equal((await desk.staffUpsertShift({ title: "X", start: "junk", end: "2026-12-27T12:00:00Z", spots: 2 })).ok, false);
   assert.equal((await desk.signUp({ shiftId: shift.id, name: 42, phone: "07700900123", requestId: "r2" })).ok, false);
+});
+
+// Judge-ready polish 2026-12-26 regressions.
+test("seed top-up is additive: bookings, filled counts and records survive", async () => {
+  let clock = new Date("2026-12-26T08:00:00"); // Saturday, before the shift
+  const store = new MemoryStore();
+  const { desk } = makeDesk(store, () => clock);
+  const first = (await desk.listShifts()).shifts[0];
+  const booked = await desk.signUp({ shiftId: first.id, name: "Ada", phone: "07700900123", requestId: "r1" });
+  assert.ok(booked.ok);
+  await desk.staffMark(booked.bookingId, "attended");
+  assert.ok((await desk.staffSignRecord(booked.bookingId)).ok);
+  // A week later the booked shift is past; the next cycles must top up
+  // without wiping the booking/record or duplicating shift ids.
+  clock = new Date("2027-01-03T10:00:00");
+  const out = await desk.listShifts();
+  assert.ok(out.shifts.length >= 2 && out.shifts.every((x) => new Date(x.end) > clock));
+  const state = await desk.staffState();
+  assert.equal(state.bookings.length, 1);
+  assert.equal(state.records.length, 1);
+  assert.equal(state.shifts.find((x) => x.id === first.id).filled, 1);
+  assert.equal(new Set(state.shifts.map((x) => x.id)).size, state.shifts.length);
+  // Idempotent: listing again adds nothing.
+  const again = await desk.staffState();
+  assert.equal(again.shifts.length, state.shifts.length);
+});
+
+test("http: HEAD mirrors GET without body; OPTIONS preflight on public reads only", async () => {
+  const { desk, env } = makeDesk();
+  const handle = createHandler({ desk, env });
+  const get = await handle({ method: "GET", path: "/api/shifts", query: {}, headers: {} });
+  const head = await handle({ method: "HEAD", path: "/api/shifts", query: {}, headers: {} });
+  assert.equal(head.status, 200);
+  assert.equal(head.body, "");
+  assert.equal(head.headers["access-control-allow-origin"], "*");
+  assert.equal(Number(head.headers["content-length"]), Buffer.byteLength(get.body));
+  for (const path of ["/api/shifts", "/api/desk-info", "/.well-known/eranos-signing-key.json"]) {
+    const opt = await handle({ method: "OPTIONS", path, headers: {} });
+    assert.equal(opt.status, 204, path);
+    assert.equal(opt.headers["access-control-allow-origin"], "*");
+    assert.match(opt.headers["access-control-allow-methods"], /GET/);
+  }
+  const biz = await handle({ method: "OPTIONS", path: "/api/sign-up", headers: {} });
+  assert.equal(biz.status, 404);
+  assert.equal(biz.headers["access-control-allow-origin"], undefined);
 });

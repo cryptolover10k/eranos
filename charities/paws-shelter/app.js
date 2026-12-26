@@ -41,7 +41,8 @@ function fmtDate(iso) {
 
 async function render() {
   const config = await loadConfig();
-  document.title = `${config.name} — Volunteer`;
+  document.title = location.pathname.endsWith("volunteer.html")
+    ? `Volunteer shifts — ${config.name}` : `${config.name} — Volunteer`;
   document.querySelectorAll("[data-charity-name]").forEach((n) => (n.textContent = config.name));
   document.querySelectorAll("[data-tagline]").forEach((n) => (n.textContent = config.tagline));
   document.querySelectorAll("[data-about]").forEach((n) => (n.textContent = config.about));

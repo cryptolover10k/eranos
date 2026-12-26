@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Eranos scenario batch (50 scenarios) against the real logic, locally.
+// Eranos scenario batch against the real logic, locally.
 // Heavy/adversarial cases run here, never against production; live origins
 // get only the light verify-live.mjs smoke. Fixed clock where the code
 // accepts one. Exits nonzero while findings remain.
@@ -12,6 +12,8 @@ import { createDesk, materialiseSeed } from "../desk-template/lib/desk.mjs";
 import { createHandler } from "../desk-template/lib/http.mjs";
 import { generateKeyPair, keyDocument, signRecord, verifyEnvelope } from "../desk-template/lib/signing.mjs";
 import { MemoryStore } from "../desk-template/lib/store.mjs";
+import { windows } from "../volunteer/lib/windows.mjs";
+import { readFileSync } from "node:fs";
 
 const TODAY = new Date("2026-12-26T10:00:00Z"); // Saturday
 const results = [];
@@ -334,7 +336,7 @@ await scenario("http", "malformed bodies/unknown routes get clean JSON errors", 
 });
 await scenario("http", "shifts filter by skills/from/to; invalid dates do not crash", async () => {
   const { desk } = makeDesk();
-  assert.equal((await desk.listShifts({ skills: ["cooking"] })).shifts.length, 1);
+  assert.equal((await desk.listShifts({ skills: ["cooking"] })).shifts.length, 2); // two seed cycles
   assert.equal((await desk.listShifts({ skills: ["driving"] })).shifts.length, 0);
   assert.ok(Array.isArray((await desk.listShifts({ from: "garbage", to: "garbage" })).shifts));
 });
@@ -354,6 +356,68 @@ await scenario("misc", "distanceKm: same point 0, antipode finite, junk null", (
   const anti = distanceKm({ lat: 0, lng: 0 }, { lat: 0, lng: 180 });
   assert.ok(Number.isFinite(anti) && anti > 19000, String(anti));
   assert.equal(distanceKm(null, { lat: 0, lng: 0 }), null);
+});
+
+// ---------- judge-ready polish 2026-12-26 (4) ----------
+await scenario("polish", "default window (next Sat morning) has shifts at each charity, any weekday, aged state", async () => {
+  const charities = JSON.parse(readFileSync(new URL("./charities.json", import.meta.url), "utf8"));
+  // 2026-12-27 is a Sunday; walk all seven weekdays at 10:00 local. Each
+  // desk is first seeded 6 days earlier (the live-KV ageing that emptied
+  // the default window), then read on the day itself.
+  for (let offset = 0; offset < 7; offset++) {
+    const day = new Date(2026, 11, 27 + offset, 10, 0, 0);
+    const w = windows(day)[0];
+    assert.equal(w.id, "sat-morning");
+    for (const c of charities) {
+      let clock = new Date(day.getTime() - 6 * 86400_000);
+      const config = { ...c, sample: true, origin: `https://${c.slug}.govmind.xyz` };
+      const desk = createDesk({ store: new MemoryStore(), config, env: {}, now: () => clock });
+      await desk.listShifts(); // materialise as the aged live state did
+      clock = day;
+      const out = await desk.listShifts({ from: w.from, to: w.to });
+      assert.ok(out.shifts.length >= 1,
+        `${c.slug} on ${day.toDateString()} window ${w.whenLabel}: ${out.shifts.length} shifts`);
+    }
+  }
+});
+await scenario("polish", "seed top-up preserves bookings/records/filled and never duplicates ids", async () => {
+  const { desk, setClock } = makeDesk();
+  const s = await firstShift(desk);
+  const b = await desk.signUp({ shiftId: s.id, name: "A B", phone: "07700900123", requestId: "r1" });
+  await desk.staffMark(b.bookingId, "attended");
+  assert.ok((await desk.staffSignRecord(b.bookingId)).ok);
+  setClock(new Date("2027-01-05T10:00:00")); // booked shift long past
+  await desk.listShifts();
+  const state = await desk.staffState();
+  assert.equal(state.bookings.length, 1);
+  assert.equal(state.records.length, 1);
+  assert.equal(state.shifts.find((x) => x.id === s.id).filled, 1);
+  assert.equal(new Set(state.shifts.map((x) => x.id)).size, state.shifts.length);
+});
+await scenario("polish", "HEAD mirrors GET bodyless; OPTIONS 204+CORS on public reads, 404/no-CORS on business", async () => {
+  const { desk, env } = makeDesk();
+  const handle = createHandler({ desk, env });
+  const head = await handle({ method: "HEAD", path: "/api/shifts", query: {}, headers: {} });
+  assert.equal(head.status, 200); assert.equal(head.body, "");
+  assert.equal(head.headers["access-control-allow-origin"], "*");
+  for (const path of ["/api/shifts", "/api/desk-info", "/.well-known/eranos-signing-key.json"]) {
+    const opt = await handle({ method: "OPTIONS", path, headers: {} });
+    assert.equal(opt.status, 204, path);
+    assert.equal(opt.headers["access-control-allow-origin"], "*");
+  }
+  const biz = await handle({ method: "OPTIONS", path: "/api/collect", headers: {} });
+  assert.equal(biz.status, 404);
+  assert.equal(biz.headers["access-control-allow-origin"], undefined);
+});
+await scenario("polish", "charity static HTML is stamped per charity (title/name/tagline/meta/OG, no placeholders)", () => {
+  const charities = JSON.parse(readFileSync(new URL("./charities.json", import.meta.url), "utf8"));
+  for (const c of charities) {
+    const html = readFileSync(new URL(`../charities/${c.slug}/index.html`, import.meta.url), "utf8");
+    assert.ok(html.includes(`<title>${c.name} — Volunteer</title>`), c.slug);
+    assert.ok(html.includes(c.tagline) && html.includes('property="og:title"'), c.slug);
+    assert.ok(html.includes('name="description"'), c.slug);
+    assert.ok(!html.includes("__CHARITY_"), c.slug);
+  }
 });
 
 // ---------- report ----------

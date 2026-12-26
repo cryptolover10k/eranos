@@ -14,7 +14,12 @@ your published key. No central platform.
 1. **Copy this folder** into your site (or deploy it as its own site).
 2. **Edit `charity.config.json`**: your name, address, contact, colours
    (`skin.css`), and replace the sample seed shifts with your own — or post
-   shifts from the staff desk and delete `seedShifts`.
+   shifts from the staff desk and delete `seedShifts`. Also replace the
+   `__CHARITY_*__` placeholders in `index.html`, `volunteer.html` and
+   `desk/index.html` with your name/tagline/about/address/origin (the
+   Eranos sample charities stamp these at build time; the pages also set
+   them from `charity.config.json` at runtime, but the static HTML is what
+   link previews and no-JS visitors see).
 3. **Generate your signing key**:
    `node scripts/keygen.mjs --charity "Your Charity" --origin https://your-site.example`
    It writes `.well-known/eranos-signing-key.json` (public, publish it) and

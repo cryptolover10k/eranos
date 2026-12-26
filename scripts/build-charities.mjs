@@ -34,6 +34,22 @@ for (const c of charities) {
   };
   await writeFile(join(dest, "charity.config.json"), JSON.stringify(config, null, 2) + "\n");
   await writeFile(join(dest, "skin.css"), `:root{--accent:${c.accent};--btn:${c.accent}}\n`);
+  // Stamp per-charity static HTML (title/name/tagline/meta/OG) so the page
+  // is correct before JS runs and in link previews; app.js re-sets the same
+  // values from charity.config.json at runtime.
+  const escHtml = (x) => String(x).replace(/[&<>"]/g, (ch) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+  const stamps = {
+    __CHARITY_NAME__: c.name, __CHARITY_TAGLINE__: c.tagline,
+    __CHARITY_ABOUT__: c.about, __CHARITY_ADDRESS__: c.address,
+    __CHARITY_ORIGIN__: config.origin, __CHARITY_HOST__: `${c.slug}.govmind.xyz`,
+  };
+  for (const page of ["index.html", "volunteer.html", "desk/index.html"]) {
+    let html = await readFile(join(dest, page), "utf8");
+    for (const [k, v] of Object.entries(stamps)) html = html.replaceAll(k, escHtml(v));
+    if (html.includes("__CHARITY_")) throw new Error(`${c.slug}/${page}: unstamped placeholder left`);
+    await writeFile(join(dest, page), html);
+  }
   const tmpl = await readFile(join(template, "network.hocon.tmpl"), "utf8");
   await writeFile(
     join(dest, `${c.network}.hocon`),

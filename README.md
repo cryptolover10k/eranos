@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="Live" src="https://img.shields.io/badge/live-eranos.govmind.xyz-1E3B30">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-28%2F28%20passing-1E3B30">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-35%2F35%20passing-1E3B30">
   <img alt="Conformance" src="https://img.shields.io/badge/conformance-21%2F21%20file%20checks-1E3B30">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-D2603A">
 </p>
@@ -67,19 +67,24 @@ Each finding links to its data or the check that re-reads it.
 3. **The last place cannot be sold twice.** Eight concurrent sign-ups
    for one place produce exactly one booking; repeating a sign-up
    request returns the same booking instead of a second one. Desk tests
-   11/11, and idempotency plus persistence re-proven on live KV across a
+   13/13, and idempotency plus persistence re-proven on live KV across a
    redeploy.
 4. **Revoked and tampered records fail.** Verification covers genuine,
    tampered, revoked-key and unknown-key cases in unit tests (volunteer
-   21/21) and in the site's own Conformance demos.
-5. **The judges' checker passes.** `conformance/check_site.mjs`:
-   21/21 published-file checks PASS on the live site, scripted-model run
-   Result: PASS locally; `check_partner.mjs` from the live volunteer
-   origin: 4/4 charities OK.
+   22/22) and in the site's own Conformance demos.
+5. **The judges' checker passes — with one run still owed.**
+   `conformance/check_site.mjs`: 21/21 published-file checks PASS against
+   the live site on 20 December; on 26 December the same files, run
+   locally with the scripted model, gave **Result: PASS** (25 checks,
+   including P1 page.runs, P3 grounded, P5 consent-before-partner and
+   P6 key-only-to-router). A page-level run against the live site from
+   outside my build network is still owed before submission (see Honest
+   limits). `check_partner.mjs` from the live volunteer origin:
+   4/4 charities OK.
 6. **Every live claim re-checks with no keys.**
    `node scripts/verify-live.mjs` re-reads all five origins — homes,
    manifests, labelled sample shift lists, signing-key documents —
-   18 passed, 0 failed on 20 December 2026.
+   18 passed, 0 failed on 26 December 2026.
 
 ### Every open-agentic-web feature it uses
 
@@ -99,7 +104,7 @@ Each finding links to its data or the check that re-reads it.
 
 | Judged on | Where to see it |
 |---|---|
-| **Technological implementation** | Five live origins, peer agent networks, consent-gated calls, `sly_data` booking codes/records, deterministic checks on structured public data, Ed25519 signing with revocation, idempotent sign-up under concurrency. Tests 32/32 + 52/52 scenarios; conformance 21/21 file checks live |
+| **Technological implementation** | Five live origins, peer agent networks, consent-gated calls, `sly_data` booking codes/records, deterministic checks on structured public data, Ed25519 signing with revocation, idempotent sign-up under concurrency. Tests 35/35 + 56/56 scenarios; conformance 21/21 file checks live (20 Dec), 25-check scripted PASS locally (26 Dec), live page-level run from outside my network still owed |
 | **Design** | Sentence builder, consent card with Sends/Keeps-here copy, shift tickets with perforated stubs sorted by verdict, Hours passport stamps, staff rota board — every view also works without the assistant |
 | **Potential impact** | The [desk template](desk-template/) is the community tool: any charity adds an agent-callable desk to its own site in ~20 minutes and keeps its own data and keys. Signed hours records are verifiable by schools/employers with no account |
 | **Quality of the idea** | Volunteering without a central platform holding everyone's profile, and proof of hours the volunteer owns — consent, privacy and verification are the product, not features bolted on |
@@ -180,14 +185,15 @@ Real output from 20–26 December 2026; full log in [BUILD_LOG.md](BUILD_LOG.md)
 
 | Check | Result |
 |---|---|
-| Desk unit tests (`desk-template`, `npm test`) | **11/11 pass** — sign-up idempotency, full-shift refusal, 8 concurrent sign-ups for 1 place → exactly 1 wins, sign/collect/verify, tamper fails, revoked key fails, collect rate limit, CORS/auth |
-| Volunteer unit tests (`volunteer`, `npm test`) | **21/21 pass** — requirement verdicts and edges, partner-request privacy guard (<140 chars, no profile fields), verifier genuine/tamper/revoked/unknown-key |
-| Scenario batch (`node scripts/scenarios.mjs`, 26 Dec) | **52/52 pass** after fixing 7 findings from a 44/52 first run — collect phone bypass, unlocked unconfigured desk, seed resurrection, silent cert expiry, input crashes, absurd signed hours, invalid staff shifts. [docs/scenarios-2026-12-26.md](docs/scenarios-2026-12-26.md) |
+| Desk unit tests (`desk-template`, `npm test`) | **13/13 pass** — sign-up idempotency, full-shift refusal, 8 concurrent sign-ups for 1 place → exactly 1 wins, sign/collect/verify, tamper fails, revoked key fails, collect rate limit, CORS/auth, additive two-cycle seed top-up, HEAD/OPTIONS on public reads |
+| Volunteer unit tests (`volunteer`, `npm test`) | **22/22 pass** — requirement verdicts and edges, partner-request privacy guard (<140 chars, no profile fields), verifier genuine/tamper/revoked/unknown-key, default Saturday-morning window on every weekday |
+| Scenario batch (`node scripts/scenarios.mjs`, 26 Dec) | **56/56 pass** — 52/52 after fixing 7 findings from a 44/52 first run ([docs/scenarios-2026-12-26.md](docs/scenarios-2026-12-26.md)), plus 4 polish pins: default window has shifts at each charity on any weekday (aged state), seed top-up preserves bookings/records, HEAD/OPTIONS, per-charity stamped static HTML |
 | `check_partner.mjs` from the live volunteer origin | **4/4 charities OK** |
-| Judges' `conformance/check_site.mjs` on the live site | **21/21 published-file checks PASS**; scripted-model run **Result: PASS** (25 checks) locally |
+| Judges' `conformance/check_site.mjs` | **21/21 published-file checks PASS** against the live site (20 Dec); scripted-model **Result: PASS** (25 checks, incl. P1/P3/P5/P6) locally on the same files (26 Dec); live page-level run from outside my build network still owed |
 | Live KV persistence | Sign-up → repeat request returns same booking; counts persist across redeploy; charities' data separated by per-charity keys |
 | Live signing loop | Staff signed record `RFB-R-RM3B` at Riverside; collected via API; verified **genuine** against the live public key; tampered hours **not genuine** |
 | Front-agent instructions | 3,615 characters, under the runtime's ~5,000 warn threshold |
+| Lighthouse (volunteer home, local dev server, headless Chrome, 26 Dec) | Performance 80, Accessibility 100, Best practices 100, SEO 100; 360px viewport: 0px horizontal overflow on volunteer, /verify and charity pages, 3px focus-visible outline, every image has alt text |
 
 ![Verify genuine](build-evidence/10-verify-genuine.png)
 
@@ -308,9 +314,9 @@ networks change in `.hocon` and are rebuilt with `build_network.mjs`.
 ## Run the tests
 
 ```bash
-cd desk-template && npm test    # 11/11
-cd ../volunteer && npm test     # 21/21
-node ../scripts/scenarios.mjs   # 52 scenarios, local
+cd desk-template && npm test    # 13/13
+cd ../volunteer && npm test     # 22/22
+node ../scripts/scenarios.mjs   # 56 scenarios, local
 node ../scripts/verify-live.mjs # 18 live checks, no keys
 ```
 

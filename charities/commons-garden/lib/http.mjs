@@ -27,8 +27,25 @@ function isStaff(headers, env) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+const PUBLIC_READS = new Set(["/api/shifts", "/api/desk-info", "/.well-known/eranos-signing-key.json"]);
+
 export function createHandler({ desk, env = process.env }) {
   return async function handle({ method, path, query = {}, headers = {}, body = null, ip = "" }) {
+    // HEAD is GET with the body stripped; OPTIONS answers CORS preflight on
+    // the public reads only (business endpoints stay same-origin, no CORS).
+    if (method === "HEAD") {
+      const out = await handle({ method: "GET", path, query, headers, body, ip });
+      return { ...out, headers: { ...out.headers, "content-length": String(Buffer.byteLength(out.body)) }, body: "" };
+    }
+    if (method === "OPTIONS" && PUBLIC_READS.has(path)) {
+      return { status: 204, body: "", headers: {
+        "access-control-allow-origin": "*",
+        "access-control-allow-methods": "GET, HEAD, OPTIONS",
+        "access-control-allow-headers": "content-type",
+        "access-control-max-age": "86400",
+        "cache-control": "no-store",
+      } };
+    }
     const json = (status, obj, extra = {}) => ({
       status,
       headers: { ...JSON_HEADERS, ...extra },

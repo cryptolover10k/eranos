@@ -19,11 +19,16 @@ function emptyState() {
 }
 
 // Seed shifts are templates with a weekday + start/end time; they materialise
-// for the next occurrence of that weekday (today counts if still ahead), so
-// sample data never goes stale (DECISIONS conflict 10). Fictional, labelled.
-export function materialiseSeed(config, now = new Date()) {
-  return (config.seedShifts || []).map((t) => {
+// for the next two weekly occurrences of that weekday (today counts if still
+// ahead), so sample data never goes stale (DECISIONS conflict 10) and the
+// volunteer site's default window (next Saturday morning, up to 7 days out)
+// always has shifts even when the first cycle is nearly over. Fictional,
+// labelled.
+export function materialiseSeed(config, now = new Date(), cycles = 2) {
+  return (config.seedShifts || []).flatMap((t) =>
+    Array.from({ length: cycles }, (_, cycle) => {
     const start = nextWeekday(now, t.weekday, t.startTime);
+    start.setDate(start.getDate() + cycle * 7);
     const end = new Date(start);
     const [eh, em] = t.endTime.split(":").map(Number);
     end.setHours(eh, em, 0, 0);
@@ -44,7 +49,7 @@ export function materialiseSeed(config, now = new Date()) {
       status: "open",
       sample: true,
     };
-  });
+    }));
 }
 function nextWeekday(now, weekday, time) {
   const [h, m] = time.split(":").map(Number);
@@ -64,16 +69,25 @@ export function publicShift(s) {
 export function createDesk({ store, config, env = process.env, now = () => new Date() }) {
   const prefix = config.bookingPrefix || "CHR";
 
+  // Additive/idempotent rolling seed: top up the next two cycles whenever
+  // they are missing (not only when no future shift remains — that left the
+  // default next-Saturday window empty once the first cycle aged). Existing
+  // shifts are never rewritten, so filled counts, cancelled/full status,
+  // bookings and signed records in the store survive untouched; a seed id
+  // that already exists in any status is not resurrected. Only past,
+  // unbooked seed shifts are pruned, to keep the state document small.
   async function ensureSeeded(state) {
     const t = now();
-    const hasFuture = state.shifts.some((s) => new Date(s.end) > t); // any status: a cancelled/full future shift must not resurrect the seed
-    if (!hasFuture && (config.seedShifts || []).length) {
-      // Rolling seed: replace past sample shifts, keep bookings/records.
-      const bookedIds = new Set(state.bookings.map((b) => b.shiftId));
-      state.shifts = [
-        ...state.shifts.filter((s) => bookedIds.has(s.id)),
-        ...materialiseSeed(config, t),
-      ];
+    if (!(config.seedShifts || []).length) return state;
+    const bookedIds = new Set(state.bookings.map((b) => b.shiftId));
+    const seedIds = new Set((config.seedShifts || []).map((x) => x.slug));
+    const isSeedShift = (s) => [...seedIds].some((slug) => s.id.startsWith(`${slug}-`));
+    state.shifts = state.shifts.filter(
+      (s) => !(isSeedShift(s) && new Date(s.end) <= t && !bookedIds.has(s.id)));
+    const existing = new Set(state.shifts.map((s) => s.id));
+    const fresh = materialiseSeed(config, t).filter((s) => !existing.has(s.id));
+    if (fresh.length) {
+      state.shifts.push(...fresh);
       state.meta.seededAt = t.toISOString();
     }
     return state;
