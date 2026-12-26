@@ -66,7 +66,7 @@ export function createDesk({ store, config, env = process.env, now = () => new D
 
   async function ensureSeeded(state) {
     const t = now();
-    const hasFuture = state.shifts.some((s) => s.status === "open" && new Date(s.end) > t);
+    const hasFuture = state.shifts.some((s) => new Date(s.end) > t); // any status: a cancelled/full future shift must not resurrect the seed
     if (!hasFuture && (config.seedShifts || []).length) {
       // Rolling seed: replace past sample shifts, keep bookings/records.
       const bookedIds = new Set(state.bookings.map((b) => b.shiftId));
@@ -127,7 +127,10 @@ export function createDesk({ store, config, env = process.env, now = () => new D
 
     // Idempotent on requestId; atomic spot count via store.transact.
     async signUp({ shiftId, name, phone, requestId }) {
-      if (!shiftId || !name?.trim() || !phone?.trim() || !requestId) {
+      if (typeof shiftId !== "string" || typeof name !== "string" || !name.trim() ||
+          typeof phone !== "string" || !phone.trim() ||
+          typeof requestId !== "string" || !requestId ||
+          name.length > 120 || phone.length > 40 || requestId.length > 80) {
         return { ok: false, reason: "Shift, name, phone and request id are all required." };
       }
       return transact((state) => {
@@ -160,7 +163,10 @@ export function createDesk({ store, config, env = process.env, now = () => new D
     // Rate-limited: 5 attempts/hour/IP (spec §5.2). Attempts recorded even
     // on success-path misses; a correct collect does not reset the window.
     async collect({ bookingCode, phoneLast4, ip }) {
-      if (!bookingCode || !phoneLast4) return { ok: false, reason: "Booking code and last 4 phone digits are required." };
+      if (typeof bookingCode !== "string" || !bookingCode.trim() ||
+          typeof phoneLast4 !== "string" || !/^\d{4}$/.test(phoneLast4.trim())) {
+        return { ok: false, reason: "Booking code and last 4 phone digits are required." };
+      }
       const ipKey = createHash("sha256").update(String(ip || "unknown")).digest("hex").slice(0, 16);
       return transact((state) => {
         const hourAgo = now().getTime() - 3600_000;
@@ -172,7 +178,7 @@ export function createDesk({ store, config, env = process.env, now = () => new D
         attempts.push(now().getTime());
         state.collectAttempts[ipKey] = attempts;
         const booking = state.bookings.find((b) => b.id === bookingCode.trim().toUpperCase());
-        const phoneOk = booking && booking.phone.replace(/\D/g, "").endsWith(String(phoneLast4).replace(/\D/g, ""));
+        const phoneOk = booking && booking.phone.replace(/\D/g, "").endsWith(phoneLast4.trim());
         if (!booking || !phoneOk) return { ok: false, reason: "No booking matches that code and phone digits." };
         const records = state.records.filter((r) => r.bookingId === booking.id).map((r) => r.envelope);
         return { ok: true, bookingId: booking.id, status: booking.status, records };
@@ -190,6 +196,12 @@ export function createDesk({ store, config, env = process.env, now = () => new D
       }));
     },
     async staffUpsertShift(shift) {
+      const start = new Date(shift?.start), end = new Date(shift?.end);
+      if (!shift || typeof shift !== "object" || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start ||
+          !Number.isInteger(Number(shift.spots)) || Number(shift.spots) < 1 || Number(shift.spots) > 1000 ||
+          (shift.status && !["open", "full", "cancelled"].includes(shift.status))) {
+        return { ok: false, reason: "A shift needs a valid start before its end, 1-1000 spots, and a known status." };
+      }
       return transact((state) => {
         const i = state.shifts.findIndex((s) => s.id === shift.id);
         const clean = {
@@ -240,6 +252,11 @@ export function createDesk({ store, config, env = process.env, now = () => new D
         if (b.status !== "attended") return { ok: false, reason: "Mark the volunteer attended before signing." };
         const shift = state.shifts.find((s) => s.id === b.shiftId);
         if (!shift) return { ok: false, reason: "Shift for this booking is missing." };
+        if (hoursOverride != null &&
+            (typeof hoursOverride !== "number" || !Number.isFinite(hoursOverride) ||
+             hoursOverride <= 0 || hoursOverride > 24)) {
+          return { ok: false, reason: "Hours must be a number above 0 and at most 24." };
+        }
         const hours = hoursOverride ?? Math.round(((new Date(shift.end) - new Date(shift.start)) / 3600_000) * 10) / 10;
         const record = {
           v: 1,

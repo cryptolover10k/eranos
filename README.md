@@ -67,11 +67,11 @@ Each finding links to its data or the check that re-reads it.
 3. **The last place cannot be sold twice.** Eight concurrent sign-ups
    for one place produce exactly one booking; repeating a sign-up
    request returns the same booking instead of a second one. Desk tests
-   8/8, and idempotency plus persistence re-proven on live KV across a
+   11/11, and idempotency plus persistence re-proven on live KV across a
    redeploy.
 4. **Revoked and tampered records fail.** Verification covers genuine,
    tampered, revoked-key and unknown-key cases in unit tests (volunteer
-   20/20) and in the site's own Conformance demos.
+   21/21) and in the site's own Conformance demos.
 5. **The judges' checker passes.** `conformance/check_site.mjs`:
    21/21 published-file checks PASS on the live site, scripted-model run
    Result: PASS locally; `check_partner.mjs` from the live volunteer
@@ -99,7 +99,7 @@ Each finding links to its data or the check that re-reads it.
 
 | Judged on | Where to see it |
 |---|---|
-| **Technological implementation** | Five live origins, peer agent networks, consent-gated calls, `sly_data` booking codes/records, deterministic checks on structured public data, Ed25519 signing with revocation, idempotent sign-up under concurrency. Tests 28/28; conformance 21/21 file checks live |
+| **Technological implementation** | Five live origins, peer agent networks, consent-gated calls, `sly_data` booking codes/records, deterministic checks on structured public data, Ed25519 signing with revocation, idempotent sign-up under concurrency. Tests 32/32 + 52/52 scenarios; conformance 21/21 file checks live |
 | **Design** | Sentence builder, consent card with Sends/Keeps-here copy, shift tickets with perforated stubs sorted by verdict, Hours passport stamps, staff rota board — every view also works without the assistant |
 | **Potential impact** | The [desk template](desk-template/) is the community tool: any charity adds an agent-callable desk to its own site in ~20 minutes and keeps its own data and keys. Signed hours records are verifiable by schools/employers with no account |
 | **Quality of the idea** | Volunteering without a central platform holding everyone's profile, and proof of hours the volunteer owns — consent, privacy and verification are the product, not features bolted on |
@@ -176,12 +176,13 @@ are rolling seed data. The software they run — the
 
 ## Measured evidence
 
-Real output from 20 December 2026; full log in [BUILD_LOG.md](BUILD_LOG.md).
+Real output from 20–26 December 2026; full log in [BUILD_LOG.md](BUILD_LOG.md).
 
 | Check | Result |
 |---|---|
-| Desk unit tests (`desk-template`, `npm test`) | **8/8 pass** — sign-up idempotency, full-shift refusal, 8 concurrent sign-ups for 1 place → exactly 1 wins, sign/collect/verify, tamper fails, revoked key fails, collect rate limit, CORS/auth |
-| Volunteer unit tests (`volunteer`, `npm test`) | **20/20 pass** — requirement verdicts and edges, partner-request privacy guard (<140 chars, no profile fields), verifier genuine/tamper/revoked/unknown-key |
+| Desk unit tests (`desk-template`, `npm test`) | **11/11 pass** — sign-up idempotency, full-shift refusal, 8 concurrent sign-ups for 1 place → exactly 1 wins, sign/collect/verify, tamper fails, revoked key fails, collect rate limit, CORS/auth |
+| Volunteer unit tests (`volunteer`, `npm test`) | **21/21 pass** — requirement verdicts and edges, partner-request privacy guard (<140 chars, no profile fields), verifier genuine/tamper/revoked/unknown-key |
+| Scenario batch (`node scripts/scenarios.mjs`, 26 Dec) | **52/52 pass** after fixing 7 findings from a 44/52 first run — collect phone bypass, unlocked unconfigured desk, seed resurrection, silent cert expiry, input crashes, absurd signed hours, invalid staff shifts. [docs/scenarios-2026-12-26.md](docs/scenarios-2026-12-26.md) |
 | `check_partner.mjs` from the live volunteer origin | **4/4 charities OK** |
 | Judges' `conformance/check_site.mjs` on the live site | **21/21 published-file checks PASS**; scripted-model run **Result: PASS** (25 checks) locally |
 | Live KV persistence | Sign-up → repeat request returns same booking; counts persist across redeploy; charities' data separated by per-charity keys |
@@ -307,8 +308,9 @@ networks change in `.hocon` and are rebuilt with `build_network.mjs`.
 ## Run the tests
 
 ```bash
-cd desk-template && npm test    # 8/8
-cd ../volunteer && npm test     # 20/20
+cd desk-template && npm test    # 11/11
+cd ../volunteer && npm test     # 21/21
+node ../scripts/scenarios.mjs   # 52 scenarios, local
 node ../scripts/verify-live.mjs # 18 live checks, no keys
 ```
 

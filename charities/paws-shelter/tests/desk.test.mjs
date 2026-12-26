@@ -166,3 +166,33 @@ test("key document shape matches spec §3.3", () => {
   assert.deepEqual(Object.keys(doc).sort(), ["charity", "keys", "origin", "v"]);
   assert.equal(doc.keys[0].revoked_at, null);
 });
+
+// Scenario batch 2026-12-26 regressions (docs/scenarios-2026-12-26.md).
+test("collect requires exactly 4 phone digits (no empty-string bypass)", async () => {
+  const { desk } = makeDesk();
+  const shift = (await desk.listShifts()).shifts[0];
+  const b = await desk.signUp({ shiftId: shift.id, name: "Ada", phone: "+44 7700 900123", requestId: "r1" });
+  for (const phoneLast4 of ["x", "----", "12", ""]) {
+    assert.equal((await desk.collect({ bookingCode: b.bookingId, phoneLast4, ip: "1.1.1.1" })).ok, false);
+  }
+  assert.ok((await desk.collect({ bookingCode: b.bookingId, phoneLast4: "0123", ip: "1.1.1.2" })).ok);
+});
+
+test("staff locked when no passcode configured, even with computable token", async () => {
+  const { desk, env } = makeDesk();
+  delete env.ERANOS_STAFF_PASSCODE;
+  const handle = createHandler({ desk, env });
+  const { createHmac } = await import("node:crypto");
+  const forged = createHmac("sha256", "").update("eranos-staff-session-v1").digest("base64url");
+  const out = await handle({ method: "GET", path: "/api/staff/state", headers: { cookie: `eranos_staff=${forged}` } });
+  assert.equal(out.status, 401);
+});
+
+test("cancelled seed shift does not resurrect; invalid staff input refused", async () => {
+  const { desk } = makeDesk();
+  const shift = (await desk.listShifts()).shifts[0];
+  await desk.staffCancelShift(shift.id);
+  assert.equal((await desk.signUp({ shiftId: shift.id, name: "Ada", phone: "07700900123", requestId: "r1" })).ok, false);
+  assert.equal((await desk.staffUpsertShift({ title: "X", start: "junk", end: "2026-12-27T12:00:00Z", spots: 2 })).ok, false);
+  assert.equal((await desk.signUp({ shiftId: shift.id, name: 42, phone: "07700900123", requestId: "r2" })).ok, false);
+});

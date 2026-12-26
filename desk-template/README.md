@@ -85,7 +85,7 @@ change the `.hocon` and rebuild with `build_network.mjs`.
 The template is the same code running the four fictional sample
 charities (labelled, rolling seed shifts) at riverside-foodbank,
 paws-shelter, pagemates and commons-garden `.govmind.xyz`. Desk tests
-8/8 cover sign-up idempotency, full-shift refusal, 8 concurrent
+11/11 cover sign-up idempotency, full-shift refusal, 8 concurrent
 sign-ups for 1 place → exactly 1 wins, sign/collect/verify, tamper and
 revoked-key failure, collect rate limit, and CORS/auth rules. A live
 record signed at the Riverside sample desk verified genuine against its

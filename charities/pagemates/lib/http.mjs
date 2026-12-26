@@ -14,6 +14,10 @@ function sessionToken(env) {
   return createHmac("sha256", secret).update("eranos-staff-session-v1").digest("base64url");
 }
 function isStaff(headers, env) {
+  // No passcode/secret configured = desk not set up yet = locked. Without
+  // this, the session token is an HMAC with an empty key: computable by
+  // anyone (scenario batch 2026-12-26, finding 2).
+  if (!(env.ERANOS_SESSION_SECRET || env.ERANOS_STAFF_PASSCODE)) return false;
   const cookie = headers.cookie || "";
   const match = cookie.match(/(?:^|;\s*)eranos_staff=([^;]+)/);
   if (!match) return false;
@@ -63,7 +67,10 @@ export function createHandler({ desk, env = process.env }) {
         }
         if (!isStaff(headers, env)) return json(401, { ok: false, reason: "Staff sign-in required." });
         if (method === "GET" && path === "/api/staff/state") return json(200, await desk.staffState());
-        if (method === "POST" && path === "/api/staff/shifts") return json(200, await desk.staffUpsertShift(body || {}));
+        if (method === "POST" && path === "/api/staff/shifts") {
+          const out = await desk.staffUpsertShift(body || {});
+          return json(out.ok ? 200 : 409, out);
+        }
         if (method === "POST" && path === "/api/staff/cancel-shift") return json(200, await desk.staffCancelShift(body?.shiftId));
         if (method === "POST" && path === "/api/staff/mark") {
           const out = await desk.staffMark(body?.bookingId, body?.status);

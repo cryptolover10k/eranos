@@ -105,7 +105,8 @@ await scenario("desk", "sign-up happy path + placesLeft drops", async () => {
   const { desk } = makeDesk(); const s = await firstShift(desk);
   const out = await desk.signUp({ shiftId: s.id, name: "A B", phone: "07700900123", requestId: "r1" });
   assert.ok(out.ok && out.bookingId.startsWith("TST-SH-"));
-  assert.equal((await desk.listShifts()).shifts[0].placesLeft, 0);
+  const state = await desk.staffState();
+  assert.equal(state.shifts.find((x) => x.id === s.id).placesLeft, 0);
 });
 await scenario("desk", "same requestId twice = one booking (idempotent)", async () => {
   const { desk } = makeDesk(); const s = await firstShift(desk);

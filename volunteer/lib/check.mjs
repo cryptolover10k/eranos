@@ -42,7 +42,10 @@ export function checkRequirement(profile, req, today = new Date()) {
       if (!cert) return { ...base, status: "ask", detail: "Not on your profile — the charity may accept other proof." };
       if (cert.validUntil) {
         const until = new Date(cert.validUntil + "T23:59:59");
-        if (!Number.isNaN(until) && until < today) {
+        if (Number.isNaN(until.getTime())) {
+          return { ...base, status: "ask", detail: "Your profile lists it, but the expiry date isn't readable — ask the charity." };
+        }
+        if (until < today) {
           return { ...base, status: "failed", detail: `Your profile says it expired ${cert.validUntil}.` };
         }
         return { ...base, status: "met", detail: `Your profile says valid until ${cert.validUntil}.` };

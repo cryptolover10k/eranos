@@ -116,3 +116,9 @@ test("partner request privacy: no profile fields, names, phones, codes", () => {
   assert.ok(requestLeaks("call 07700 900123", []).length);
   assert.ok(requestLeaks("mail ada@example.com", []).length);
 });
+
+test("certificate with unparseable expiry asks, never silently meets", () => {
+  const r = checkShift({ certificates: [{ id: "food_hygiene_l2", validUntil: "next year" }] },
+    shift([{ type: "certificate", value: "food_hygiene_l2", label: "Food hygiene" }]), TODAY);
+  assert.equal(r.verdict, "ask_first");
+});

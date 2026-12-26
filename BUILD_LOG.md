@@ -377,3 +377,14 @@ Tests re-run: desk 8/8, volunteer 20/20. Commit 52a8eeb.
 Repo creation via GitHub connector failed 403 "Resource not accessible
 by integration" (known Muse GitHub App limit) — cryptolover10k/eranos
 must be created in Francis's Chrome, then push via SSH key.
+
+## 2026-12-26 scenario batch + fixes
+52 scenarios (scripts/scenarios.mjs) against real logic locally:
+44/52 before fixes, feedback in docs/scenarios-2026-12-26.md (5f5dab7).
+Findings fixed: collect phoneLast4 bypass (exactly 4 digits now),
+staff desk locked when no passcode configured, cancelled/full seed
+shift no longer resurrects, unparseable cert expiry asks instead of
+meeting, sign-up non-string fields refused cleanly, signed hours
+validated (0 < h <= 24), staff shift upsert validated. One harness
+expectation corrected. After: scenarios 52/52, desk tests 11/11,
+volunteer tests 21/21. Charities regenerated from desk-template.
