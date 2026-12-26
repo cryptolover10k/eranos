@@ -98,6 +98,21 @@ export function sortTickets(tickets) {
     String(a.shift.start).localeCompare(String(b.shift.start)));
 }
 
+// Distance slot, applied on-device: tickets whose known distance is over
+// the limit are dropped here and never sent anywhere. Unknown distance
+// (no home area in the profile) is kept — the page says so plainly rather
+// than silently filtering or silently ignoring the slot.
+export function filterTicketsByDistance(tickets, limitKm) {
+  const limit = Number(limitKm);
+  if (!Number.isFinite(limit) || limit <= 0) return { kept: [...tickets], dropped: [] };
+  const kept = [], dropped = [];
+  for (const t of tickets) {
+    if (t.distanceKm != null && t.distanceKm > limit) dropped.push(t);
+    else kept.push(t);
+  }
+  return { kept, dropped };
+}
+
 // Coarse distance on-device from the charity's public coordinates (§3.1).
 export function distanceKm(a, b) {
   if (!a || !b || ![a.lat, a.lng, b.lat, b.lng].every(Number.isFinite)) return null;

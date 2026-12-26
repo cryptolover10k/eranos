@@ -9,7 +9,7 @@
   --terra: #D2603A; --terra-btn: #B9472A; --terra-text: #A13F24;
   --linen: #F5F0E6; --card: #FFFDF8; --tint: #ECE4D4; --line: #E2D9C7;
   --muted: #4D5E55; --paper: #FBF7EE;
-  --meets: #2E7A57; --meets-bg: #DDEFE4;
+  --meets: #256B4B; --meets-bg: #DDEFE4; /* 5.34:1 on meets-bg (was 4.34:1) */
   --ask: #8A5508; --ask-bg: #FBEBD0;
   --no: #A6402C; --no-bg: #F8E1DA;
 }
@@ -30,7 +30,11 @@ a { color: var(--terra-text); }
 .shell { display: flex; flex-wrap: wrap; align-items: stretch; min-height: 100vh; }
 .sidebar { width: 250px; background: var(--grove); color: var(--linen);
   padding: 28px 20px; display: flex; flex-direction: column; gap: 18px; }
-main { flex: 1 1 640px; max-width: 1190px; padding: 40px 48px; }
+main { flex: 1 1 640px; max-width: 1190px; padding: 40px 48px; min-width: 0; }
+/* Reserve space before app.js renders the view, so the assistant section
+   below it doesn't jump down on first paint (mobile CLS). */
+#view { min-height: 75vh; }
+.sidebar :focus-visible { outline-color: var(--linen); }
 .lockup { color: var(--linen); text-decoration: none; display: block; }
 .lockup-word { font-family: "Fraunces", Georgia, serif; font-weight: 700; font-size: 34px; letter-spacing: -.01em; }
 .lockup-dot { color: var(--terra); }
@@ -198,11 +202,9 @@ dialog.sheet::backdrop { background: rgba(30, 59, 48, .42); }
 .dialog-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
 
 .status-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
-table.plain { width: 100%; border-collapse: collapse; }
+.table-wrap { overflow-x: auto; min-width: 0; }
+table.plain { width: 100%; min-width: 560px; border-collapse: collapse; }
 table.plain th, table.plain td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-.radio-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 14px 0; }
-.radio-card { background: var(--card); border: 2px solid var(--line); border-radius: 20px; padding: 18px; }
-.radio-card:has(input:checked) { border-color: var(--grove); }
 .foot { color: var(--muted); font-size: 14px; margin: 30px 0 10px; }
 .assistant { margin-top: 40px; }
 .assistant-note { color: var(--muted); font-size: 14px; }

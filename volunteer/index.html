@@ -12,6 +12,8 @@
 <meta property="og:description" content="Find volunteer shifts by asking charities' own volunteer desks, with your permission every time.">
 <meta property="og:image" content="https://eranos.govmind.xyz/assets/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="assistant.css">
 <script type="module" src="site.js"></script>
@@ -33,7 +35,12 @@
       <a href="#/conformance" data-nav="conformance">Conformance</a>
       <a href="#/about" data-nav="about">About &amp; privacy</a>
     </nav>
-    <div class="profile-card" id="profile-card"></div>
+    <!-- Static placeholder matching app.js profileCard(): reserves the
+         space so the sidebar (and main below it on mobile) doesn't shift
+         when the module renders. -->
+    <div class="profile-card" id="profile-card"><h3>Your profile</h3>
+      <p>Kept on this device only. Charities never receive it.</p>
+      <button type="button" id="edit-profile">Edit profile</button></div>
     <p class="model-line mono" id="model-line"><a href="#/settings">Model: connect your key</a></p>
   </aside>
   <main id="main">

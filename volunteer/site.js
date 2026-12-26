@@ -25,6 +25,7 @@ export class AssistantMount {
       const needsKey = !booted.engine.mockLLM && !booted.engine.publisherFundedLLM
         && (!booted.engine.byokKey || booted.engine.byokKey === "demo");
       App.assistantReady = !needsKey;
+      App.assistantFailed = false;
       status.textContent = needsKey
         ? "Assistant needs your AI provider key. Connect Otari or OpenRouter in AI model settings below — or check shifts directly, no assistant needed."
         : "Assistant connected. Your key goes only to the router you chose.";
@@ -41,8 +42,16 @@ export class AssistantMount {
       App.rerender();
       return booted.engine;
     } catch (e) {
+      // Distinct from needs-key: the page branches its copy and primary
+      // actions on this, so nobody is told to connect a key to a runtime
+      // that never loaded.
+      App.assistantReady = false;
+      App.assistantFailed = true;
       status.textContent = "The assistant could not load. You can still use the page directly — check shifts, sign up on a charity's page, and verify records.";
+      const modelLine = document.querySelector("#model-line");
+      if (modelLine) modelLine.innerHTML = `<a href="#/settings">Model: assistant could not load</a>`;
       console.error("Assistant startup failed", e);
+      App.rerender();
       return null;
     }
   }

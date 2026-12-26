@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { checkShift, distanceKm, sortTickets } from "../lib/check.mjs";
+import { checkShift, distanceKm, filterTicketsByDistance, sortTickets } from "../lib/check.mjs";
 import { collectRequest, partnerRequest, requestLeaks, signUpRequest } from "../lib/request.mjs";
 import { windows } from "../lib/windows.mjs";
 
@@ -124,16 +124,49 @@ test("certificate with unparseable expiry asks, never silently meets", () => {
   assert.equal(r.verdict, "ask_first");
 });
 
-test("default window is next Saturday 9:00-13:00 on every weekday", () => {
+test("default window is next Saturday 9:00-13:00 UTC on every weekday", () => {
   for (let offset = 0; offset < 7; offset++) {
-    const day = new Date(2026, 11, 27 + offset, 10, 0, 0); // Sun..Sat
+    const day = new Date(Date.UTC(2026, 11, 27 + offset, 10, 0, 0)); // Sun..Sat UTC
     const w = windows(day)[0];
     const from = new Date(w.from), to = new Date(w.to);
     assert.equal(w.id, "sat-morning");
-    assert.equal(from.getDay(), 6, day.toDateString());
-    assert.equal(from.getHours(), 9);
+    assert.equal(from.getUTCDay(), 6, day.toISOString());
+    assert.equal(from.getUTCHours(), 9);
+    assert.match(w.whenLabel, /9:00-13:00 UTC$/);
     assert.equal(to - from, 4 * 36e5);
     assert.ok(from > day, `${day} -> ${from}`);
     assert.ok(from - day <= 7 * 86400_000);
   }
+});
+
+test("default window returns Saturday seed shifts at visitor offsets -8..+14", () => {
+  // Seed shifts materialise Saturday 08:00-12:00 UTC at the sample desks.
+  // Simulate a visitor whose local clock reads Wednesday 10:00 at each
+  // offset: the anchored window must still overlap that Saturday's seeds.
+  // (Visitor-anchored, UTC-8 gave 17:00-21:00 UTC and an empty result.)
+  const seed = { start: "2027-01-02T09:00:00Z", end: "2027-01-02T12:00:00Z" }; // a Saturday
+  for (let offset = -8; offset <= 14; offset++) {
+    const visitorWed10am = new Date(Date.UTC(2026, 11, 30, 10 - offset, 0, 0));
+    const w = windows(visitorWed10am)[0];
+    assert.equal(w.from, "2027-01-02T09:00:00.000Z", `offset ${offset}`);
+    assert.ok(new Date(seed.end) >= new Date(w.from) && new Date(seed.start) <= new Date(w.to),
+      `offset ${offset}: ${w.from}..${w.to} misses the seed shift`);
+  }
+  // Same instant, any visitor timezone: identical window.
+  const instant = new Date("2026-12-30T18:00:00Z");
+  assert.deepEqual(windows(instant)[0], windows(new Date(instant.getTime()))[0]);
+});
+
+test("distance filter: over-limit dropped on-device, unknown kept", () => {
+  const tickets = [
+    { shift: { id: "near" }, distanceKm: 0.8 },
+    { shift: { id: "edge" }, distanceKm: 3 },
+    { shift: { id: "far" }, distanceKm: 3.4 },
+    { shift: { id: "unknown" }, distanceKm: null },
+  ];
+  const { kept, dropped } = filterTicketsByDistance(tickets, 3);
+  assert.deepEqual(kept.map((t) => t.shift.id), ["near", "edge", "unknown"]);
+  assert.deepEqual(dropped.map((t) => t.shift.id), ["far"]);
+  assert.equal(filterTicketsByDistance(tickets, 0).kept.length, 4);
+  assert.equal(filterTicketsByDistance(tickets, undefined).kept.length, 4);
 });

@@ -65,16 +65,18 @@ charity origin, tampered-record verdict and 360px phone layout) stays in
 
 ## Evidence snapshot (26 December 2026)
 
-- Desk unit tests 13/13, volunteer unit tests 22/22 (badge 35/35).
-- Scenario batch 56/56 (`node scripts/scenarios.mjs`), including the
-  pin that the default Saturday-morning window returns shifts at every
-  charity on any weekday, even from aged seed state.
+- Desk unit tests 13/13, volunteer unit tests 24/24 (badge 37/37).
+- Scenario batch 58/58 (`node scripts/scenarios.mjs`), including the
+  pins that the default Saturday-morning window returns shifts at every
+  charity on any weekday (aged seed state) and at visitor timezone
+  offsets UTC-8..+14, and that the distance slot filters on-device.
 - Judges' `conformance/check_site.mjs`: 21/21 published-file checks
   PASS against the live site (20 Dec); scripted-model Result: PASS
   locally on the same files (25 checks incl. P1/P3/P5/P6, 26 Dec).
   A live page-level run from outside my build network is still owed.
-- Lighthouse (volunteer home, local, headless Chrome): Performance 80,
-  Accessibility 100, Best practices 100, SEO 100. 360px: 0px overflow.
+- Lighthouse mobile (volunteer home, local, headless Chrome):
+  Performance 69–72, Accessibility 100, Best practices 100, SEO 100,
+  CLS 0 (was 0.723). 360px: 0px overflow, Conformance table included.
 - Live signing loop already proven 20 Dec (record `RFB-R-RM3B`,
   genuine; tampered hours not genuine) — see BUILD_LOG.md.
 

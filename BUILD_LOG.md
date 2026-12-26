@@ -441,3 +441,45 @@ per-charity titles served. No secrets, no purchases, no Devpost
 submission. January: proxy-vs-BYOK decision, one real-model run + live
 page-level conformance from outside the build network, Francis-voice
 demo video <2 min, submit by 8 Jan 2027 (deadline 11 Jan 17:00 Lagos).
+
+## 2026-12-26 first-visit polish round 2 (Francis approved)
+
+Audit chunk B P1s + timezone window, volunteer site only:
+
+- No-key dead-ends fixed: without a key (or if the assistant runtime
+  fails to load — now a distinct `assistantFailed` state with its own
+  copy) "Check directly, no assistant" is the primary CTA and Ask is
+  disabled with the reason in its label. Same pattern on sign-up
+  (charity's own page primary), My-shifts collect, and the Conformance
+  demo (runs the direct check). Results empty states branch on
+  ready/needs-key/failed, fresh `#/results` says "No search yet", and a
+  failed send marks every selected charity unreachable instead of
+  leaving them "waiting" forever. "Ask 0 charities" disables both CTAs.
+- Settings: inert model radio cards removed (they implied a site
+  default that does not exist); "Open AI model settings" is a button
+  that scrolls to the assistant instead of a `#assistant` link the
+  hash router rendered as "Not found".
+- Distance slot now filters tickets on-device (`filterTicketsByDistance`;
+  unknown distance kept and said plainly) with an "outside your N km"
+  status, and the lock note tells the truth: only time + skills are
+  sent, distance is checked on this device.
+- Timezone: windows anchor to charity time (UTC, where seed shifts
+  materialise) instead of the visitor's timezone, which made the
+  default Saturday window empty from the Americas. Labels say
+  "(charity time)"/UTC. Pinned by unit test + scenario at visitor
+  offsets UTC-8..+14 against every charity's seeds.
+- P2: Conformance/Activity tables scroll inside a wrap (360px: 0px
+  page overflow), Fraunces + DM Sans preloaded, static profile-card
+  placeholder + reserved view height (Lighthouse mobile CLS
+  0.723 -> 0, Performance 60 -> 69-72 local; Accessibility/Best
+  practices/SEO 100), Meets tag darkened to 5.34:1, sidebar focus
+  outline linen on grove.
+
+Evidence: volunteer tests 24/24, desk tests 13/13, scenarios 58/58,
+scripted first-visit no-key e2e 18/18 (UTC-8 direct flow returns
+tickets, 1 km filter keeps only Riverside, Settings scroll, fresh
+results at UTC+14, 360px Conformance) plus a runtime-blocked
+assistant-failed check. January items unchanged: proxy-vs-BYOK
+decision, one real-model run + live page-level conformance from
+outside the build network, Francis-voice demo video, submit by
+8 Jan 2027 (deadline 11 Jan 17:00 Lagos).

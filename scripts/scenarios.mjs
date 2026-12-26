@@ -5,7 +5,7 @@
 // accepts one. Exits nonzero while findings remain.
 // Run: node scripts/scenarios.mjs
 import assert from "node:assert/strict";
-import { checkShift, distanceKm, sortTickets } from "../volunteer/lib/check.mjs";
+import { checkShift, distanceKm, filterTicketsByDistance, sortTickets } from "../volunteer/lib/check.mjs";
 import { partnerRequest, requestLeaks, signUpRequest } from "../volunteer/lib/request.mjs";
 import { envelopeFromFragment, envelopeToFragment, parseEnvelopes, verifyEnvelope as verifyBrowser } from "../volunteer/lib/verify.mjs";
 import { createDesk, materialiseSeed } from "../desk-template/lib/desk.mjs";
@@ -418,6 +418,37 @@ await scenario("polish", "charity static HTML is stamped per charity (title/name
     assert.ok(html.includes('name="description"'), c.slug);
     assert.ok(!html.includes("__CHARITY_"), c.slug);
   }
+});
+
+// ---------- first-visit polish round 2, 2026-12-26 (2) ----------
+await scenario("polish", "default window has shifts at each charity for visitor offsets -8..+14", async () => {
+  const charities = JSON.parse(readFileSync(new URL("./charities.json", import.meta.url), "utf8"));
+  // Visitor's local clock reads Wednesday 10:00 at each offset; the desk
+  // clock is the same instant (desks materialise seeds in UTC). The
+  // UTC-anchored default window must return shifts everywhere — anchored
+  // to the visitor, UTC-8 asked for 17:00-21:00 UTC and got nothing.
+  for (let offset = -8; offset <= 14; offset++) {
+    const instant = new Date(Date.UTC(2026, 11, 30, 10 - offset, 0, 0));
+    const w = windows(instant)[0];
+    assert.equal(w.from, "2027-01-02T09:00:00.000Z", `offset ${offset}`);
+    for (const c of charities) {
+      const config = { ...c, sample: true, origin: `https://${c.slug}.govmind.xyz` };
+      const desk = createDesk({ store: new MemoryStore(), config, env: {}, now: () => instant });
+      const out = await desk.listShifts({ from: w.from, to: w.to });
+      assert.ok(out.shifts.length >= 1,
+        `${c.slug} at visitor offset ${offset}: ${out.shifts.length} shifts in ${w.from}..${w.to}`);
+    }
+  }
+});
+await scenario("polish", "distance slot filters tickets on-device; unknown distance kept", () => {
+  const home = { lat: 51.512, lng: -0.118 }; // Riverside
+  const mk = (id, lat, lng) => ({ shift: { id, lat, lng }, distanceKm: distanceKm(home, { lat, lng }) });
+  const tickets = [mk("riverside", 51.512, -0.118), mk("paws", 51.53, -0.1),
+    mk("pagemates", 51.52, -0.09), { shift: { id: "unknown" }, distanceKm: null }];
+  const one = filterTicketsByDistance(tickets, 1);
+  assert.deepEqual(one.kept.map((t) => t.shift.id), ["riverside", "unknown"]);
+  assert.deepEqual(one.dropped.map((t) => t.shift.id), ["paws", "pagemates"]);
+  assert.equal(filterTicketsByDistance(tickets, 10).kept.length, 4);
 });
 
 // ---------- report ----------

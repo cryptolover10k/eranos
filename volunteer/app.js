@@ -4,7 +4,7 @@
 // public shift list after the visitor's permission, sign-up and collect link
 // to the charity's own page, and the passport verifies locally.
 import { CHARITIES, charityByOrigin, charityBySlug, charityOrigin } from "./lib/charities.mjs";
-import { VERDICT_LABEL, checkShift, distanceKm, sortTickets } from "./lib/check.mjs";
+import { VERDICT_LABEL, checkShift, distanceKm, filterTicketsByDistance, sortTickets } from "./lib/check.mjs";
 import { collectRequest, partnerRequest, signUpRequest } from "./lib/request.mjs";
 import { Store } from "./lib/store.mjs";
 import { windows } from "./lib/windows.mjs";
@@ -44,7 +44,16 @@ function defaultSearch() {
 export class App {
   static engine = null;          // set by site.js once the runtime boots
   static assistantReady = false; // true when a key is connected
+  static assistantFailed = false; // true when the runtime could not load at all
   static pending = null;         // {kind: "signup"|"collect", charitySlug, shiftId, at}
+
+  // "ready" | "needs-key" | "failed" — copy and primary actions branch on
+  // this so a first visit without a key (or with a broken runtime) always
+  // gets the direct path first, never a dead-end assistant button.
+  static assistantState() {
+    if (App.assistantReady) return "ready";
+    return App.assistantFailed ? "failed" : "needs-key";
+  }
 
   static search() {
     const saved = Store.search();
@@ -84,17 +93,22 @@ export class App {
       return { ok: false, reason: `Couldn't reach ${charity.name}'s desk.` };
     }
     const profile = Store.profile();
-    const tickets = (data.shifts || []).map((shift) => {
+    const all = (data.shifts || []).map((shift) => {
       const { verdict, checks } = checkShift(profile, shift);
       const km = distanceKm(profile?.homeArea, shift);
       return { charitySlug: slug, shift, verdict, checks, distanceKm: km };
     });
+    // Distance slot filters here, on this device; it is never sent.
+    const { kept: tickets, dropped } = filterTicketsByDistance(all, s.distanceKm);
     const results = Store.results() || { tickets: [], statuses: {} };
     results.tickets = [...results.tickets.filter((t) => t.charitySlug !== slug), ...tickets];
-    results.statuses[slug] = { status: tickets.length ? "answered" : "no_shifts", count: tickets.length };
+    results.statuses[slug] = {
+      status: tickets.length ? "answered" : dropped.length ? "outside_distance" : "no_shifts",
+      count: tickets.length,
+    };
     results.at = new Date().toISOString();
     Store.saveResults(results);
-    Store.logActivity({ kind: "check", text: `Checked ${tickets.length} shift(s) from ${charity.name} on this device.` });
+    Store.logActivity({ kind: "check", text: `Checked ${all.length} shift(s) from ${charity.name} on this device${dropped.length ? `; ${dropped.length} outside ${s.distanceKm} km` : ""}.` });
     App.rerender();
     return { ok: true, charity: charity.name, sample: !!data.sample,
       shifts: tickets.map((t) => ({ id: t.shift.id, title: t.shift.title, start: t.shift.start,
@@ -304,6 +318,9 @@ function viewFind(view) {
   const s = App.search();
   const w = windows().find((x) => x.id === s.windowId) || windows()[0];
   const request = partnerRequest(s);
+  const state = App.assistantState();
+  const none = s.charities.length === 0;
+  const askLabel = `Ask ${s.charities.length} ${s.charities.length === 1 ? "charity" : "charities"}`;
   view.innerHTML = `
     <p class="eyebrow">Find shifts</p>
     <h1>Give an hour where it counts.</h1>
@@ -319,7 +336,7 @@ function viewFind(view) {
       ${s.skills.map((skill) => `<button type="button" class="slot" data-slot="skills" aria-expanded="${openSlot === "skills"}">${esc(skill)}<span class="chev">▾</span></button>`).join(" ")}
       <button type="button" class="slot slot-add" data-slot="skills" aria-label="Add a skill">+</button>
     </p><div id="slot-popover"></div></div>
-    <p class="lock-note">🔒 Only the time, distance and skills are sent. Your profile stays on this device.
+    <p class="lock-note">🔒 Only the time and skills are sent. Distance is checked on this device${Store.profile()?.homeArea ? "" : " once you set a home area in your profile"}; your profile stays here.
       <span class="mono">Request: “${esc(request)}” (${request.length} chars)</span></p>
     <h2 style="margin-top:30px">Who should I ask?</h2>
     <p class="muted">Up to 4 at a time · each one asks your permission first · sample charities are fictional</p>
@@ -331,11 +348,18 @@ function viewFind(view) {
         <span class="mono">${esc(new URL(App.originOf(c)).host)}</span>
       </button>`).join("")}</div>
     <p id="tile-note" role="status" class="muted"></p>
-    <p><button type="button" class="primary cta" id="ask-btn">Ask ${s.charities.length} ${s.charities.length === 1 ? "charity" : "charities"}</button>
-    <button type="button" class="ghost" id="ask-direct">Check directly, no assistant</button></p>
-    <p class="muted" id="ask-note">${App.assistantReady
+    <p>${state === "ready"
+      ? `<button type="button" class="primary cta" id="ask-btn" ${none ? "disabled" : ""}>${askLabel}</button>
+         <button type="button" class="ghost" id="ask-direct" ${none ? "disabled" : ""}>Check directly, no assistant</button>`
+      : `<button type="button" class="primary cta" id="ask-direct" ${none ? "disabled" : ""}>Check directly, no assistant</button>
+         <button type="button" class="ghost" id="ask-btn" disabled>${askLabel} (${state === "failed" ? "assistant couldn't load" : "needs an AI key"})</button>`}</p>
+    <p class="muted" id="ask-note">${none
+      ? "Pick at least one charity above first."
+      : state === "ready"
       ? "The assistant asks each desk after its consent card. Requirement checks run here, against your profile."
-      : "No AI key connected yet, so the assistant can't ask. Connect one below, or check directly: this page asks your permission, then fetches each charity's public shift list."}</p>
+      : state === "failed"
+      ? "The assistant could not load, so it can't ask. Check directly instead: this page asks your permission, then fetches each charity's public shift list. Requirement checks run here, against your profile."
+      : "No AI key connected yet, so the assistant can't ask. Check directly: this page asks your permission, then fetches each charity's public shift list. Or connect a key in the assistant below and use Ask."}</p>
     <details class="panel"><summary><strong>Add a charity by its web address</strong></summary>
       <p class="muted">Eranos only calls the four desks in its closed peer policy. An address
       that matches one of them becomes a browser-local link override; anything else is refused.</p>
@@ -409,13 +433,19 @@ function beginResults() {
 
 function askViaAssistant() {
   const s = App.search();
-  if (!s.charities.length) return;
+  if (!s.charities.length || !App.assistantReady) return;
   beginResults();
   const names = s.charities.map((slug) => charityBySlug(slug).name).join(", ");
   const sent = App.sendToAssistant(
     `Find volunteer shifts. Ask these charities: ${names}. For each one, send exactly this request: "${partnerRequest(s)}" Then check the shifts on this page and record the results.`);
+  if (!sent) {
+    // No consent cards are coming: mark every selected charity, not just
+    // the first, so Results never sits at "waiting" forever.
+    for (const slug of s.charities) App.setStatus(slug, "unreachable");
+    Store.logActivity({ kind: "error", text: "The assistant wasn't available to ask, so no charity was contacted." });
+    return;
+  }
   Store.logActivity({ kind: "search", text: `Asked the assistant to contact ${names}. Request: "${partnerRequest(s)}"` });
-  if (!sent) App.setStatus(s.charities[0], "unreachable");
 }
 
 // Direct flow: page permission dialog per charity, then public list fetch.
@@ -467,24 +497,42 @@ function viewResults(view) {
   const s = App.search();
   const results = Store.results() || { tickets: [], statuses: {} };
   const tickets = sortTickets(results.tickets || []);
+  const state = App.assistantState();
   const statusText = (slug) => {
     const st = results.statuses?.[slug];
     const name = charityBySlug(slug)?.name || slug;
-    if (!st || st.status === "waiting") return `<span class="tag neutral">${esc(name)} · waiting for you</span>`;
+    if (!st || st.status === "waiting") return `<span class="tag neutral">${esc(name)} · ${state === "ready" ? "waiting for your consent" : "not asked yet"}</span>`;
     if (st.status === "declined") return `<span class="tag ask_first">You chose not to ask ${esc(name)}. <a href="#/" data-undo="${slug}">Undo</a></span>`;
     if (st.status === "unreachable") return `<span class="tag error">Couldn't reach ${esc(name)}'s desk.</span>`;
+    if (st.status === "outside_distance") return `<span class="tag neutral">${esc(name)}'s shifts then are outside your ${s.distanceKm} km.</span>`;
     if (st.status === "no_shifts") return `<span class="tag neutral">Nothing open then at ${esc(name)}.</span>`;
     return `<span class="tag meets">${esc(name)} · ${st.count} shift${st.count === 1 ? "" : "s"}</span>`;
   };
+  const searched = Object.keys(results.statuses || {}).length > 0;
+  const waiting = s.charities.some((slug) => !results.statuses?.[slug] || results.statuses[slug].status === "waiting");
+  const emptyPanel = !searched
+    ? `<div class="panel tint"><h2>No search yet</h2><p>Nothing has been asked yet.
+       <a href="#/">Find shifts</a> and check directly, no assistant needed — or connect
+       an AI key below and let the assistant ask. Nothing about you is sent either way.</p></div>`
+    : waiting && state === "ready"
+    ? `<div class="panel tint"><h2>No tickets yet</h2><p>Approve each charity's consent card in the
+       assistant below, or <a href="#/">go back and check directly</a>. Nothing about you is sent either way.</p></div>`
+    : waiting && state === "failed"
+    ? `<div class="panel tint"><h2>The assistant could not load</h2><p>So no consent cards are coming.
+       <a href="#/">Go back and check directly</a> — same public shift lists, same checks on this device.</p></div>`
+    : waiting
+    ? `<div class="panel tint"><h2>No AI key connected</h2><p>The assistant can't ask without one, so no
+       consent cards are coming. <a href="#/">Go back and check directly</a>, or connect a key in the
+       assistant below. Nothing about you is sent either way.</p></div>`
+    : `<div class="panel tint"><h2>No shifts matched</h2><p>Try a wider distance, another time, or
+       <a href="#/">change the search</a>. The tags above say what each charity answered.</p></div>`;
   view.innerHTML = `
     <p class="eyebrow">${esc(s.whenLabel)} · ${esc(s.skills.join(", ") || "any skills")}</p>
     <h1>Here's what's open.</h1>
     <p>Requirements are checked against your profile right here. “Ask first” means the
     charity needs to confirm something with you.</p>
     <div class="status-tags">${s.charities.map(statusText).join("")}</div>
-    ${tickets.length ? `<div class="tickets">${tickets.map(ticketCard).join("")}</div>`
-      : `<div class="panel tint"><h2>No tickets yet</h2><p>Approve each charity's consent card in the
-         assistant below, or <a href="#/">go back and check directly</a>. Nothing about you is sent either way.</p></div>`}
+    ${tickets.length ? `<div class="tickets">${tickets.map(ticketCard).join("")}</div>` : emptyPanel}
     <p><a class="btn ghost" href="#/">Change the search</a></p>`;
   view.querySelectorAll("[data-undo]").forEach((a) => a.addEventListener("click", () => {
     App.setStatus(a.dataset.undo, "waiting");
@@ -561,11 +609,17 @@ function viewSignUp(view, slug, id) {
           <dt class="muted">Shift</dt><dd>${esc(s.title)}, ${fmtFull(s.start)}</dd>
           <dt class="muted">Request to the desk</dt><dd class="mono">“${esc(signUpRequest(s.id))}”</dd>
         </dl>
-        <p><button class="primary cta" id="signup-agent">Open the charity window</button></p>
+        ${App.assistantReady
+          ? `<p><button class="primary cta" id="signup-agent">Open the charity window</button></p>`
+          : `<p><a class="btn primary cta" target="_blank" rel="noopener" href="${esc(origin)}/volunteer.html#shift=${encodeURIComponent(s.id)}">Sign up on ${esc(charity.name)}'s page</a></p>
+             <p><button class="ghost" id="signup-agent" disabled>Open the charity window (${App.assistantFailed ? "assistant couldn't load" : "needs an AI key"})</button></p>`}
         <p class="muted" id="signup-note">${App.assistantReady
           ? "The assistant asks the desk; a window on the charity's site opens for your name and phone. It has 3 minutes, so finish in one go."
-          : "No AI key connected, so sign up on the charity's own page instead — same desk, same booking."}</p>
-        <p><a class="btn ghost" target="_blank" rel="noopener" href="${esc(origin)}/volunteer.html#shift=${encodeURIComponent(s.id)}">Sign up on ${esc(charity.name)}'s page</a></p>
+          : App.assistantFailed
+          ? "The assistant could not load, so sign up on the charity's own page instead — same desk, same booking. Then save your booking code below."
+          : "No AI key connected, so sign up on the charity's own page instead — same desk, same booking. Then save your booking code below."}</p>
+        ${App.assistantReady
+          ? `<p><a class="btn ghost" target="_blank" rel="noopener" href="${esc(origin)}/volunteer.html#shift=${encodeURIComponent(s.id)}">Sign up on ${esc(charity.name)}'s page</a></p>` : ""}
         <details><summary><strong>I booked — save my booking code here</strong></summary>
           <form id="save-code"><label>Booking code <input name="code" class="mono" required></label>
           <p><button class="ghost" type="submit">Save to My shifts</button></p></form></details>
@@ -586,6 +640,7 @@ function viewSignUp(view, slug, id) {
     </div>`}`;
   $("#ics")?.addEventListener("click", () => downloadIcs(t));
   $("#signup-agent")?.addEventListener("click", () => {
+    if (!App.assistantReady) return;
     App.pending = { kind: "signup", charitySlug: slug, shiftId: id, at: Date.now() };
     Store.logActivity({ kind: "signup", text: `Asked ${charity.name} to open its sign-up window for ${s.title}.` });
     const sent = App.sendToAssistant(
@@ -639,18 +694,32 @@ function viewMine(view) {
           ? `<span class="tag ask_first">Outcome unknown — check with the charity</span>`
           : `<span class="tag meets">✓ Booked</span>`}
           ${b.bookingCode ? `<span class="mono">${esc(b.bookingCode)}</span>` : ""}</p>
-        ${past && b.status === "booked" ? `<p><button class="primary" data-collect="${b.charitySlug}">Collect my hours</button>
-          <a class="btn ghost" target="_blank" rel="noopener" href="${esc(App.originOf(charity))}/volunteer.html">Collect on the charity's page</a></p>
-          <p class="muted">The charity's window asks for your booking code and phone digits. The signed record comes back privately; no agent sees it.</p>` : ""}
+        ${past && b.status === "booked" ? (App.assistantReady
+          ? `<p><button class="primary" data-collect="${b.charitySlug}">Collect my hours</button>
+             <a class="btn ghost" target="_blank" rel="noopener" href="${esc(App.originOf(charity))}/volunteer.html">Collect on the charity's page</a></p>`
+          : `<p><a class="btn primary" target="_blank" rel="noopener" href="${esc(App.originOf(charity))}/volunteer.html">Collect on the charity's page</a>
+             <button class="ghost" data-collect="${b.charitySlug}" disabled>Collect my hours (${App.assistantFailed ? "assistant couldn't load" : "needs an AI key"})</button></p>`)
+          + `<p class="muted">${App.assistantReady ? "" : App.assistantFailed
+              ? "The assistant could not load, so collect on the charity's page, then add the signed record in your Hours passport. "
+              : "No AI key connected, so collect on the charity's page, then add the signed record in your Hours passport. "}
+            The charity's window asks for your booking code and phone digits. The signed record comes back privately; no agent sees it.</p>
+            <p role="status" data-collect-note></p>` : ""}
         </div></article>`;
     }).join("")}</div>`
     : `<div class="panel tint"><h2>No shifts yet</h2><p>Find a shift and sign up in the charity's own window; your booking will live here, on this device.</p>
        <p><a class="btn primary" href="#/">Find shifts</a></p></div>`}`;
   view.querySelectorAll("[data-collect]").forEach((btn) => btn.addEventListener("click", () => {
+    if (!App.assistantReady) return;
     const charity = charityBySlug(btn.dataset.collect);
     App.pending = { kind: "collect", charitySlug: charity.slug, at: Date.now() };
+    const sent = App.sendToAssistant(`Collect my signed hours records from ${charity.name}. Send exactly this request: "${collectRequest()}" Then save the records to my passport.`);
+    if (!sent) {
+      App.pending = null;
+      const note = btn.closest(".ticket-body")?.querySelector("[data-collect-note]");
+      if (note) note.innerHTML = `<span class="tag error">The assistant isn't available. Collect on the charity's page instead.</span>`;
+      return;
+    }
     Store.logActivity({ kind: "collect", text: `Asked ${charity.name} to open its collect window.` });
-    App.sendToAssistant(`Collect my signed hours records from ${charity.name}. Send exactly this request: "${collectRequest()}" Then save the records to my passport.`);
   }));
 }
 
@@ -772,21 +841,22 @@ function viewSettings(view) {
       goes only to the router you chose, and is never sent to a charity.
       There is no publisher-funded default yet — without a key the page still
       works directly, it just can't ask desks through the assistant.</p>
-      <div class="radio-cards" role="radiogroup" aria-label="AI model choice">
-        ${[["Site default (Otari)", "Uses the Otari router in the manifest with your key."],
-           ["Otari", "Connect with Otari in the assistant settings."],
-           ["OpenRouter", "Connect with OpenRouter in the assistant settings."],
-           ["Custom", "Any OpenAI-compatible provider URL, set in the assistant settings."]]
-          .map(([title, body], i) => `<label class="radio-card"><input type="radio" name="model-choice" ${i === 0 ? "checked" : ""}>
-            <strong>${title}</strong><br><span class="muted">${body}</span></label>`).join("")}
-      </div>
-      <p><a class="btn primary" href="#assistant">Open AI model settings</a></p>
+      <p class="muted">The choice lives in the assistant settings below: connect
+      Otari or OpenRouter there, or set any OpenAI-compatible provider URL.
+      Nothing is preselected here, and there is no site default to fall back on.</p>
+      <p><button type="button" class="primary" id="open-model-settings">Open AI model settings</button></p>
     </section>
     <section class="panel"><h2>Delete things</h2>
       <p><button class="ghost" id="delete-keys">Delete saved keys and profiles</button></p>
       <p><button class="ghost" id="delete-mine">Delete my profile and passport</button></p>
       <p role="status" id="settings-note"></p>
     </section>`;
+  $("#open-model-settings").addEventListener("click", () => {
+    const assistant = $("#assistant");
+    assistant?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const heading = $("#assistant-heading");
+    if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
+  });
   $("#delete-keys").addEventListener("click", () => {
     for (const key of Object.keys(localStorage)) {
       if (key.startsWith("nsweb-") || key.startsWith("nsweb_")) localStorage.removeItem(key);
@@ -808,8 +878,8 @@ function viewActivity(view) {
     <p class="eyebrow">Activity</p><h1>What Eranos did, on this device.</h1>
     <p>Consent decisions, contacted desks, checks and errors. Never secrets,
     never your key, never booking codes.</p>
-    ${entries.length ? `<div class="panel"><table class="plain"><thead><tr><th>When</th><th>What</th></tr></thead>
-      <tbody>${entries.map((e) => `<tr><td class="mono">${esc(e.at.replace("T", " ").slice(0, 16))}</td><td>${esc(e.text)}</td></tr>`).join("")}</tbody></table></div>
+    ${entries.length ? `<div class="panel"><div class="table-wrap"><table class="plain"><thead><tr><th>When</th><th>What</th></tr></thead>
+      <tbody>${entries.map((e) => `<tr><td class="mono">${esc(e.at.replace("T", " ").slice(0, 16))}</td><td>${esc(e.text)}</td></tr>`).join("")}</tbody></table></div></div>
       <p><button class="ghost" id="clear-activity">Clear activity</button></p>`
     : `<div class="panel tint"><p>Nothing yet. Searches and consent decisions will be listed here.</p></div>`}`;
   $("#clear-activity")?.addEventListener("click", () => { Store.clearActivity(); render(); });
@@ -822,7 +892,7 @@ function viewConformance(view) {
     <p class="eyebrow">Conformance</p><h1>How Eranos meets the open agentic web spec.</h1>
     <p>Seven checks, shown honestly. Stage 1 is the judges' own
     <span class="mono">conformance/check_site.mjs</span>; these demos are the human tour.</p>
-    <div class="panel"><table class="plain"><thead><tr><th>#</th><th>Check</th><th>See it</th></tr></thead><tbody>
+    <div class="panel"><div class="table-wrap"><table class="plain"><thead><tr><th>#</th><th>Check</th><th>See it</th></tr></thead><tbody>
       <tr><td>1</td><td>Two-agent network + manifest on an ordinary HTTPS host</td>
         <td><span class="mono">eranos_helper</span> + <span class="mono">shift_explainer</span> ·
         <a href="agent-manifest.json">manifest</a> · <a href="eranos_helper.network.json">network JSON</a> ·
@@ -834,8 +904,13 @@ function viewConformance(view) {
         <td><span class="mono">shift_explainer</span> explains verdicts; code decides them.
         Ask the assistant “why is that shift Ask first?” after a search.</td></tr>
       <tr><td>4</td><td>After approval, an exact named network from a second origin runs locally</td>
-        <td><button class="ghost" id="demo-partner">Ask Riverside's desk</button>
-        <span class="muted">Consent card first; <span class="mono">riverside_foodbank_desk</span> runs in this tab. See <a href="#/activity">Activity</a>.</span></td></tr>
+        <td><button class="ghost" id="demo-partner">${App.assistantReady ? "Ask Riverside's desk" : "Check Riverside directly (no assistant)"}</button>
+        <span class="muted">${App.assistantReady
+          ? `Consent card first; <span class="mono">riverside_foodbank_desk</span> runs in this tab.`
+          : App.assistantFailed
+          ? `The assistant could not load, so this runs the direct check instead: your permission first, then the public shift list. Connect a key to see the desk network run in this tab.`
+          : `No AI key connected, so this runs the direct check instead: your permission first, then the public shift list. Connect a key to see <span class="mono">riverside_foodbank_desk</span> run in this tab.`}
+        See <a href="#/activity">Activity</a>.</span></td></tr>
       <tr><td>5</td><td>Peer never gets the key and can't change the router</td>
         <td>Charity manifests name their own router, informationally. Partner calls run on
         your router with your key; the key goes only to that router. Check the network tab:
@@ -850,10 +925,11 @@ function viewConformance(view) {
         <button class="ghost" data-demo="budget">5th charity (over budget)</button>
         <button class="ghost" data-demo="unknown">Unknown desk (denied origin)</button></p>
         <p role="status" id="demo-note"></p></td></tr>
-    </tbody></table></div>`;
+    </tbody></table></div></div>`;
   $("#demo-partner").addEventListener("click", () => {
     Store.saveSearch({ ...App.search(), charities: ["riverside-foodbank"] });
-    askViaAssistant();
+    if (App.assistantReady) askViaAssistant();
+    else askDirectly();
   });
   view.querySelectorAll("[data-demo]").forEach((b) => b.addEventListener("click", async () => {
     const note = $("#demo-note");
