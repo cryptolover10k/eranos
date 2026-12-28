@@ -483,3 +483,28 @@ assistant-failed check. January items unchanged: proxy-vs-BYOK
 decision, one real-model run + live page-level conformance from
 outside the build network, Francis-voice demo video, submit by
 8 Jan 2027 (deadline 11 Jan 17:00 Lagos).
+
+## 2026-12-28 fixes items 2-8 (ERANOS_FIXES, item 1 debf2a5)
+- Item 2: false claims corrected (distance never sent, video line, days not
+  weeks, MCP tag removed, ask-forty corrected, offline-verify corrected);
+  video script retimed to end 1:42.
+- Item 3: Conformance buttons now real: runtime validator (invalid),
+  cycle fixtures validate + real agent-budget refusal (loop needs AI key,
+  said plainly), runtime manifestAllowsPeer (unknown desk, logged only on
+  real refusal), real charity limit check (5th), new Tampered record and
+  Revoked key buttons running verifyEnvelope/verifyRecord on the labelled
+  sample record (revoked = local key-doc copy, no live key revoked).
+- Item 4: skill grouping Matches your skills / Also open at that time,
+  plain no-match message, window edge start<to and end>from in desk + page,
+  Starts before your time label, assistant summary uses same groups.
+- Item 5: view change scrolls to #view top + focuses heading; checked
+  360/390px, h1 at 25px, focus H1, 0 overflow.
+- Item 6: upstream runtime updated to a5efcf5 (26 Dec; 5 files differ:
+  engine.js, runner.js, ui.js, otari-connect.js, README.md), copied
+  unchanged into volunteer/, desk-template/, four charities rebuilt;
+  networks rebuilt with upstream build_network.mjs.
+- Item 7: /verify sample buttons using really-signed live Riverside record
+  RFB-R-RM3B (invented test name, labelled Sample); hours-changed fails.
+- Item 8: no early attended/sign unless sample (stated in Honest limits),
+  cancel frees place once / rebook retakes if room, staff login 5 wrong/hour/IP.
+- Counts after: desk 17/17, volunteer 31/31, scenarios 58/58, e2e PASS.

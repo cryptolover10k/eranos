@@ -3,12 +3,13 @@
 // Every view works if the assistant fails: direct checks fetch each charity's
 // public shift list after the visitor's permission, sign-up and collect link
 // to the charity's own page, and the passport verifies locally.
-import { CHARITIES, charityByOrigin, charityBySlug, charityOrigin } from "./lib/charities.mjs";
-import { VERDICT_LABEL, checkShift, distanceKm, filterTicketsByDistance, sortTickets } from "./lib/check.mjs";
+import { CHARITIES, charityByOrigin, charityBySlug, charityLimitRefusal, charityOrigin } from "./lib/charities.mjs";
+import { VERDICT_LABEL, checkShift, distanceKm, filterTicketsByDistance, groupTickets, inWindow, sortTickets, startsBeforeWindow } from "./lib/check.mjs";
 import { collectRequest, partnerRequest, signUpRequest } from "./lib/request.mjs";
 import { Store } from "./lib/store.mjs";
 import { windows } from "./lib/windows.mjs";
-import { envelopeToFragment, parseEnvelopes, verifyRecord } from "./lib/verify.mjs";
+import { envelopeToFragment, fetchKeyDoc, parseEnvelopes, verifyEnvelope, verifyRecord } from "./lib/verify.mjs";
+import { SAMPLE_ENVELOPE } from "./lib/sample-record.mjs";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
@@ -93,7 +94,7 @@ export class App {
       return { ok: false, reason: `Couldn't reach ${charity.name}'s desk.` };
     }
     const profile = Store.profile();
-    const all = (data.shifts || []).map((shift) => {
+    const all = (data.shifts || []).filter((shift) => inWindow(shift, s.from, s.to)).map((shift) => {
       const { verdict, checks } = checkShift(profile, shift);
       const km = distanceKm(profile?.homeArea, shift);
       return { charitySlug: slug, shift, verdict, checks, distanceKm: km };
@@ -110,8 +111,11 @@ export class App {
     Store.saveResults(results);
     Store.logActivity({ kind: "check", text: `Checked ${all.length} shift(s) from ${charity.name} on this device${dropped.length ? `; ${dropped.length} outside ${s.distanceKm} km` : ""}.` });
     App.rerender();
+    const groups = groupTickets(tickets, s.skills);
     return { ok: true, charity: charity.name, sample: !!data.sample,
-      shifts: tickets.map((t) => ({ id: t.shift.id, title: t.shift.title, start: t.shift.start,
+      matchesYourSkills: groups.matches.map((t) => t.shift.title),
+      alsoOpen: groups.others.map((t) => t.shift.title),
+      shifts: [...groups.matches, ...groups.others].map((t) => ({ id: t.shift.id, title: t.shift.title, start: t.shift.start,
         placesLeft: t.shift.placesLeft, verdict: VERDICT_LABEL[t.verdict],
         checks: t.checks.map((c) => `${c.label}: ${c.status}`) })) };
   }
@@ -232,6 +236,7 @@ const checksList = (checks, detail = false) => `<ul class="checks">${checks.map(
 
 function ticketCard(t) {
   const charity = charityBySlug(t.charitySlug);
+  const early = startsBeforeWindow(t.shift, App.search().from);
   const s = t.shift;
   return `<article class="ticket">
     <div class="stub"><div class="dow">${fmtDay(s.start)}</div><div class="date">${new Date(s.start).getDate()}</div>
@@ -239,7 +244,7 @@ function ticketCard(t) {
     <div class="ticket-body">
       <div class="ticket-top"><p class="charity">${esc(charity.name)} · Sample charity</p>${verdictTag(t.verdict)}</div>
       <h3>${esc(s.title)}</h3>
-      <p class="muted">${t.distanceKm != null ? `${t.distanceKm.toFixed(1)} km · ` : ""}${esc(s.address)} · ${s.placesLeft} of ${s.spots} places left</p>
+      <p class="muted">${early ? "Starts before your time · " : ""}${t.distanceKm != null ? `${t.distanceKm.toFixed(1)} km · ` : ""}${esc(s.address)} · ${s.placesLeft} of ${s.spots} places left</p>
       ${checksList(t.checks)}
       ${t.verdict !== "doesnt_meet" ? `<a class="btn ghost" href="#/shift/${t.charitySlug}/${encodeURIComponent(s.id)}">Open ticket</a>`
         : `<p class="muted">Not a fit for your profile. Other shifts may suit you.</p>`}
@@ -399,7 +404,7 @@ function viewFind(view) {
     const slug = b.dataset.charity;
     let charities = s.charities;
     if (charities.includes(slug)) charities = charities.filter((x) => x !== slug);
-    else if (charities.length >= 4) { $("#tile-note").textContent = "Up to 4 at a time."; return; }
+    else if (charityLimitRefusal(charities, slug)) { $("#tile-note").textContent = charityLimitRefusal(charities, slug); return; }
     else charities = [...charities, slug];
     Store.saveSearch({ ...s, charities });
     render();
@@ -497,6 +502,7 @@ function viewResults(view) {
   const s = App.search();
   const results = Store.results() || { tickets: [], statuses: {} };
   const tickets = sortTickets(results.tickets || []);
+  const groups = groupTickets(tickets, s.skills);
   const state = App.assistantState();
   const statusText = (slug) => {
     const st = results.statuses?.[slug];
@@ -532,7 +538,11 @@ function viewResults(view) {
     <p>Requirements are checked against your profile right here. “Ask first” means the
     charity needs to confirm something with you.</p>
     <div class="status-tags">${s.charities.map(statusText).join("")}</div>
-    ${tickets.length ? `<div class="tickets">${tickets.map(ticketCard).join("")}</div>` : emptyPanel}
+    ${tickets.length ? `
+      ${s.skills.length ? (groups.matches.length
+        ? `<h2>Matches your skills</h2><div class="tickets">${groups.matches.map(ticketCard).join("")}</div>`
+        : `<div class="panel tint"><h2>Nothing matches ${esc(s.skills.join(", "))} at that time.</h2><p>Here is what else is open.</p></div>`) : ""}
+      ${groups.others.length ? `${s.skills.length ? "<h2>Also open at that time</h2>" : ""}<div class="tickets">${groups.others.map(ticketCard).join("")}</div>` : ""}` : emptyPanel}
     <p><a class="btn ghost" href="#/">Change the search</a></p>`;
   view.querySelectorAll("[data-undo]").forEach((a) => a.addEventListener("click", () => {
     App.setStatus(a.dataset.undo, "waiting");
@@ -924,7 +934,9 @@ function viewConformance(view) {
         <td><p><button class="ghost" data-demo="invalid">Invalid network</button>
         <button class="ghost" data-demo="cycle">Cycle a ↔ b</button>
         <button class="ghost" data-demo="budget">5th charity (over budget)</button>
-        <button class="ghost" data-demo="unknown">Unknown desk (denied origin)</button></p>
+        <button class="ghost" data-demo="unknown">Unknown desk (denied origin)</button>
+        <button class="ghost" data-demo="tampered">Tampered record</button>
+        <button class="ghost" data-demo="revoked">Revoked key</button></p>
         <p role="status" id="demo-note"></p></td></tr>
     </tbody></table></div></div>`;
   $("#demo-partner").addEventListener("click", () => {
@@ -934,22 +946,56 @@ function viewConformance(view) {
   });
   view.querySelectorAll("[data-demo]").forEach((b) => b.addEventListener("click", async () => {
     const note = $("#demo-note");
-    if (b.dataset.demo === "budget") {
-      note.innerHTML = `<span class="tag ask_first">Up to 4 at a time — the page blocks a 5th charity, and the runtime skips a 5th partner call in one message.</span>`;
-    } else if (b.dataset.demo === "unknown") {
-      note.innerHTML = `<span class="tag error">Blocked origin: unknown-desk is not in allowed_peers, so Eranos refuses to call it.</span>`;
-      Store.logActivity({ kind: "blocked", text: "Conformance demo: unknown desk refused (not in allowed_peers)." });
-    } else {
-      const file = b.dataset.demo === "invalid" ? "conformance/invalid.network.json" : "conformance/cycle_a.network.json";
-      try {
-        const data = await (await fetch(file)).json();
-        const agents = (data.tools || []).map((t) => t.name);
-        note.innerHTML = b.dataset.demo === "invalid"
-          ? `<span class="tag error">Invalid network fixture loaded (${esc(file)}): it names a tool that does not exist, so the runtime refuses it with a visible error instead of guessing.</span>`
-          : `<span class="tag error">Cycle fixture: ${esc(agents.join(", "))} calls cycle_b, which calls back. The runtime's depth/budget limits stop it with a visible error.</span>`;
-      } catch {
-        note.innerHTML = `<span class="tag error">Could not load ${esc(file)}.</span>`;
+    const show = (cls, text) => { note.innerHTML = `<span class="tag ${cls}">${esc(text)}</span>`; };
+    try {
+      if (b.dataset.demo === "budget") {
+        const refusal = charityLimitRefusal(CHARITIES.map((c) => c.slug), "a-fifth-charity");
+        show(refusal ? "error" : "meets", refusal
+          ? `Real limit check refused a 5th charity: "${refusal}" (runtime budget is also 4 partner calls per message, 1 per partner).`
+          : "Limit check allowed a 5th charity — that would be a bug.");
+      } else if (b.dataset.demo === "unknown") {
+        const { manifestAllowsPeer } = await import("./runtime/engine.js");
+        const manifest = await (await fetch("agent-manifest.json")).json();
+        const allowed = manifestAllowsPeer("https://unknown-desk.example", manifest);
+        if (!allowed) Store.logActivity({ kind: "blocked", text: "Conformance demo: runtime peer check refused https://unknown-desk.example (not in allowed_peers)." });
+        show(allowed ? "meets" : "error", allowed
+          ? "Runtime peer check ALLOWED unknown-desk.example — that would be a bug."
+          : "Runtime peer check refused https://unknown-desk.example: not in this site's allowed_peers. No call was made.");
+      } else if (b.dataset.demo === "tampered") {
+        const tampered = structuredClone(SAMPLE_ENVELOPE);
+        tampered.record.hours += 1;
+        const result = await verifyRecord(tampered);
+        show(result.status === "genuine" ? "meets" : "error",
+          `Sample record with hours changed ${SAMPLE_ENVELOPE.record.hours} → ${tampered.record.hours}: ${result.headline || result.reason}`);
+      } else if (b.dataset.demo === "revoked") {
+        const keyDoc = await fetchKeyDoc(SAMPLE_ENVELOPE.record.charity_origin);
+        if (!keyDoc) { show("ask_first", "Could not reach Riverside's key document, so this can't be checked right now."); return; }
+        const revokedDoc = structuredClone(keyDoc);
+        for (const k of revokedDoc.keys) k.revoked_at = new Date().toISOString();
+        const result = await verifyEnvelope(SAMPLE_ENVELOPE, revokedDoc);
+        show(result.status === "genuine" ? "meets" : "error",
+          `Sample record checked against a locally-revoked copy of Riverside's key (no live key revoked): ${result.reason}`);
+      } else {
+        const { AgentNetwork, validateNetwork } = await import("./runtime/kernel.js");
+        if (b.dataset.demo === "invalid") {
+          const cfg = await (await fetch("conformance/invalid.network.json")).json();
+          const { errors } = validateNetwork(new AgentNetwork(cfg, cfg.name));
+          show(errors.length ? "error" : "meets", errors.length
+            ? `Runtime validator refused the invalid network: ${errors.join(" ")}`
+            : "Runtime validator accepted the invalid network — that would be a bug.");
+        } else {
+          const [a, bb] = await Promise.all(["conformance/cycle_a.network.json", "conformance/cycle_b.network.json"]
+            .map(async (f) => (await fetch(f)).json()));
+          const { errors } = validateNetwork(new AgentNetwork({ name: "cycle", tools: [...a.tools, ...bb.tools] }, "cycle"));
+          const { consumeAgentBudget } = await import("./runtime/runner.js");
+          const composition = { agentCalls: 0, maxAgentCalls: 24, deadline: Date.now() + 90000 };
+          let reason = null;
+          while (!reason) reason = consumeAgentBudget(composition);
+          show("ask_first", `Cycle fixtures validate with ${errors.length} errors. Running the a↔b loop needs an AI key; the runtime budget that stops it is real — after ${composition.agentCalls} agent calls it refuses: "${reason}".`);
+        }
       }
+    } catch (e) {
+      show("error", `Demo failed to run: ${e.message}`);
     }
   }));
 }
@@ -989,6 +1035,7 @@ const NAV = { "": "find", results: "find", shift: "find", "sign-up": "find",
   mine: "mine", passport: "passport", settings: "settings", activity: "activity",
   conformance: "conformance", about: "about" };
 
+let lastRoute = null;
 function render() {
   const view = $("#view");
   if (!view) return;
@@ -1012,6 +1059,15 @@ function render() {
   else if (route === "conformance") viewConformance(view);
   else if (route === "about") viewAbout(view);
   else view.innerHTML = `<h1>Not found.</h1><p><a href="#/">Find shifts</a></p>`;
+  // Phone: a view change must open at the top, not wherever the previous
+  // view (or the assistant consent cards) left the scroll. In-place
+  // rerenders of the same route keep the visitor's place.
+  if (route !== lastRoute) {
+    lastRoute = route;
+    view.scrollIntoView({ block: "start" });
+    const heading = view.querySelector("h1");
+    if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
+  }
 }
 
 if (typeof window !== "undefined") {

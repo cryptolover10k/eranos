@@ -121,3 +121,24 @@ export function distanceKm(a, b) {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
   return 6371 * 2 * Math.asin(Math.sqrt(h));
 }
+
+// Window edge rule (same as desk): start < to and end > from. A shift that
+// only touches the edge is not in the window.
+export function inWindow(shift, from, to) {
+  if (from && !(new Date(shift.end) > new Date(from))) return false;
+  if (to && !(new Date(shift.start) < new Date(to))) return false;
+  return true;
+}
+export function startsBeforeWindow(shift, from) {
+  return !!from && new Date(shift.start) < new Date(from);
+}
+// Skill grouping in code, not the model: matches first, others below.
+export function groupTickets(tickets, skills) {
+  const want = (skills || []).map((x) => String(x).toLowerCase());
+  const matches = [], others = [];
+  for (const t of sortTickets(tickets)) {
+    const has = (t.shift.skills || []).some((k) => want.includes(String(k).toLowerCase()));
+    (want.length && has ? matches : others).push(t);
+  }
+  return { matches, others };
+}

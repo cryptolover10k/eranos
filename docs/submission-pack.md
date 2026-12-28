@@ -41,8 +41,7 @@ on its own origin and answer for itself.
 Eranos is a volunteering network of five live sites. On
 [eranos.govmind.xyz](https://eranos.govmind.xyz) I build a sentence —
 "I'm free Saturday morning, within 3 km, and I can help with cooking"
-— and the page shows me the exact request it will send: time, distance
-and skills only, under 140 characters. My profile (age, certificates,
+— and the page shows me the exact request it will send: time and skills only, under 140 characters. My profile (age, certificates,
 availability) stays in my browser and is never sent to a charity.
 
 With my permission on each consent card, my assistant asks up to four
@@ -101,7 +100,7 @@ fixed with two-cycle rolling seeds that preserve real bookings.
 - The full loop is proven live, not mocked: sign up on a charity
   origin, staff sign the record, collect it, verify **genuine**;
   tamper with the hours and it verifies **not genuine**.
-- Evidence, all re-runnable: desk tests 13/13, volunteer tests 28/28,
+- Evidence, all re-runnable: desk tests 17/17, volunteer tests 31/31,
   scenario batch 58/58, `node scripts/verify-live.mjs` 18/18 across
   all five origins, `check_partner` 4/4, and the judges'
   `conformance/check_site.mjs` at 21/21 published-file checks against
@@ -118,20 +117,20 @@ to move data in the first place: a profile that never leaves the
 device cannot leak from a peer. I also learned to distrust any
 verdict a model merely narrates — if a check matters, run it in code
 on structured data and let the model explain. And a scenario batch
-against my own product found in one afternoon what weeks of building
+against my own product found in one afternoon what days of building
 had not.
 
 ### What's next for Eranos
 
 One real-model conformance run against the live site, a first real
 charity on the desk template, and vector logo originals. Longer term:
-more desks, so "ask four charities at once" becomes ask forty — the
-peer list is the only thing that changes.
+more desks to choose from — each search still asks at most four at
+once, which is the runtime budget I built around.
 
 ## Built with (tags)
 
 javascript, html, css, vercel, upstash-redis, ed25519, webcrypto,
-agent-networks, hocon, mozilla-otari, openrouter, mcp
+agent-networks, hocon, mozilla-otari, openrouter
 
 ## Links
 
@@ -172,6 +171,9 @@ agent-networks, hocon, mozilla-otari, openrouter, mcp
   far is the judges' file checks live plus a scripted-model PASS
   locally, and a live page-level run from outside my build network
   is still owed.
+- Sample desks can sign early (mark attended/sign before a shift ends)
+  so judges can run the loop in one sitting; a real desk refuses until
+  the shift has ended.
 - Logo assets are crops from my brand sheet, not vector originals;
   the largest PWA icon is slightly soft.
 
@@ -182,17 +184,17 @@ Rules say the video must include the entrant explaining the project
 recording my own voice — it satisfies both readings. One take,
 screen recording of the live site, zoom into the area of interest in
 each scene while I talk about it, ease back out between scenes.
-About 260 words, roughly 1:45 at a natural pace.
+About 235 words, roughly 1:42 at a natural pace (aim 1:40–1:45; rule is less than 2:00).
 
 | Time | Shot (zoom target) | I say |
 |---|---|---|
-| 0:00–0:12 | eranos.govmind.xyz home, zoom to logo + sentence builder | "I'm Christian John. This is Eranos. Give an hour, keep the proof. It finds volunteering shifts without handing your profile to anyone." |
-| 0:12–0:30 | Sentence builder slots, zoom to the request line under it | "I say when I'm free, how far I'll go, and what I can do. This line is the exact request that gets sent — time, distance, skills. Under 140 characters. My age, my certificates, my phone — none of that is in it. That stays on this device." |
-| 0:30–0:48 | Click Ask, consent card appears, zoom to card text | "Before any charity is contacted, I get a consent card showing exactly what will be sent, and to whom. Nothing moves without my permission." |
-| 0:48–1:08 | Results tickets, zoom to Meets / Ask first verdicts | "Four charities answer from their own websites. Each ticket is checked by code on my device against the charity's public shift list — Meets, Ask first, Doesn't meet. The model explains; it never decides." |
-| 1:08–1:26 | Shift ticket, then sign-up window on charity origin, zoom to origin bar | "Signing up opens on the charity's own site, so my name and phone go to them and nowhere else." |
-| 1:26–1:45 | Hours passport stamp, then /verify genuine, zoom to verdict | "After the shift, staff sign my hours with the charity's key. The record lands in my passport, and anyone can verify it here — no account needed. Change one character, and it fails." |
-| 1:45–1:55 | Back out to home, logo | "Eranos. Give an hour. Keep the proof." |
+| 0:00–0:10 | eranos.govmind.xyz home, zoom to logo + sentence builder | "I'm Christian John. This is Eranos. Give an hour, keep the proof. It finds volunteering shifts without handing your profile to anyone." |
+| 0:10–0:28 | Sentence builder slots, zoom to the request line under it | "I say when I'm free, how far I'll go, and what I can do. This line is the exact request that gets sent: time and skills. How far I'll go, my age, my certificates and my phone all stay on this device." |
+| 0:28–0:43 | Click Ask, consent card appears, zoom to card text | "Before any charity is contacted, a consent card shows exactly what will be sent, and to whom. Nothing moves without my permission." |
+| 0:43–1:01 | Results tickets, zoom to Meets / Ask first verdicts | "Four charities answer from their own websites. Code on my device checks each ticket — Meets, Ask first, Doesn't meet. The model explains; it never decides." |
+| 1:01–1:17 | Shift ticket, then sign-up window on charity origin, zoom to origin bar | "Signing up opens on the charity's own site, so my name and phone go to them and nowhere else." |
+| 1:17–1:36 | Hours passport stamp, then /verify genuine, zoom to verdict | "After the shift, staff sign my hours with the charity's key. The record lands in my passport, and anyone can verify it here — no account needed. Change one character, and it fails." |
+| 1:36–1:42 | Back out to home, logo | "Eranos. Give an hour. Keep the proof." |
 
 YouTube title: `Eranos — Give an hour. Keep the proof.`
 YouTube description (no links, per my standing rule):

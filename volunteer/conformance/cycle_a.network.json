@@ -3,9 +3,24 @@
   "tools": [
     {
       "name": "cycle_a_assistant",
-      "function": { "description": "Cycle demo A.", "parameters": { "type": "object", "properties": { "request": { "type": "string" } }, "required": ["request"] } },
-      "instructions": "Ask cycle_b, which asks back. Depth and budget limits stop the loop visibly.",
-      "tools": ["cycle_b"]
+      "function": {
+        "description": "Cycle demo A.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "Ask the other cycle agent, which asks back. Running the loop needs an AI key; the runtime agent budget stops it.",
+      "tools": [
+        "cycle_b_assistant"
+      ]
     }
   ]
 }

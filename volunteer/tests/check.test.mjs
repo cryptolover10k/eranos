@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { checkShift, distanceKm, filterTicketsByDistance, sortTickets } from "../lib/check.mjs";
+import { checkShift, distanceKm, filterTicketsByDistance, groupTickets, inWindow, sortTickets } from "../lib/check.mjs";
 import { collectRequest, partnerRequest, requestLeaks, signUpRequest } from "../lib/request.mjs";
 import { windows } from "../lib/windows.mjs";
 
@@ -169,4 +169,30 @@ test("distance filter: over-limit dropped on-device, unknown kept", () => {
   assert.deepEqual(dropped.map((t) => t.shift.id), ["far"]);
   assert.equal(filterTicketsByDistance(tickets, 0).kept.length, 4);
   assert.equal(filterTicketsByDistance(tickets, undefined).kept.length, 4);
+});
+
+test("skill grouping: cooking Saturday morning puts kitchen prep first", () => {
+  const mk = (title, skills, start) => ({ verdict: "meets", shift: { title, skills, start } });
+  const tickets = [
+    mk("Dog walking", ["dog walking"], "2026-12-26T09:00:00Z"),
+    mk("Saturday kitchen prep", ["cooking"], "2026-12-26T10:00:00Z"),
+    mk("Book sorting", ["sorting"], "2026-12-26T09:30:00Z"),
+  ];
+  const { matches, others } = groupTickets(tickets, ["cooking"]);
+  assert.deepEqual(matches.map((t) => t.shift.title), ["Saturday kitchen prep"]);
+  assert.deepEqual(others.map((t) => t.shift.title), ["Dog walking", "Book sorting"]);
+});
+
+test("window edge: shift starting exactly at window end is not returned", () => {
+  const from = "2026-12-26T09:00:00Z", to = "2026-12-26T13:00:00Z";
+  assert.equal(inWindow({ start: to, end: "2026-12-26T16:00:00Z" }, from, to), false);
+  assert.equal(inWindow({ start: "2026-12-26T06:00:00Z", end: from }, from, to), false);
+  assert.equal(inWindow({ start: "2026-12-26T08:00:00Z", end: "2026-12-26T10:00:00Z" }, from, to), true);
+});
+
+test("skill grouping: no match gives empty matches for the plain message", () => {
+  const tickets = [{ verdict: "meets", shift: { title: "Dog walking", skills: ["dog walking"], start: "2026-12-26T09:00:00Z" } }];
+  const { matches, others } = groupTickets(tickets, ["cooking"]);
+  assert.equal(matches.length, 0);
+  assert.equal(others.length, 1);
 });

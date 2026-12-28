@@ -75,7 +75,11 @@ export function createHandler({ desk, env = process.env }) {
       }
       if (path.startsWith("/api/staff/")) {
         if (method === "POST" && path === "/api/staff/login") {
+          if (!(await desk.staffLoginAllowed(ip))) {
+            return json(429, { ok: false, reason: "Too many wrong passcodes. Try again in an hour." });
+          }
           if (!passcodeMatches(body?.passcode, env.ERANOS_STAFF_PASSCODE)) {
+            await desk.staffLoginFailed(ip);
             return json(401, { ok: false, reason: "Wrong passcode." });
           }
           return json(200, { ok: true }, {

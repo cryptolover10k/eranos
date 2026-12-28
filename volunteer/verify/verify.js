@@ -2,6 +2,7 @@
 // no account. Record arrives in the URL fragment or by paste/file import.
 import { charityByOrigin } from "../lib/charities.mjs";
 import { envelopeFromFragment, parseEnvelopes, verifyRecord } from "../lib/verify.mjs";
+import { SAMPLE_ENVELOPE } from "../lib/sample-record.mjs";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -50,3 +51,14 @@ if (fromFragment) {
   document.querySelector("#paste-record").value = JSON.stringify(fromFragment, null, 2);
   show([fromFragment]);
 }
+
+document.querySelector("#try-sample").addEventListener("click", () => {
+  document.querySelector("#paste-record").value = JSON.stringify(SAMPLE_ENVELOPE, null, 2);
+  show([structuredClone(SAMPLE_ENVELOPE)]);
+});
+document.querySelector("#try-sample-tampered").addEventListener("click", () => {
+  const tampered = structuredClone(SAMPLE_ENVELOPE);
+  tampered.record.hours += 1;
+  document.querySelector("#paste-record").value = JSON.stringify(tampered, null, 2);
+  show([tampered]);
+});

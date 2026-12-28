@@ -15,7 +15,7 @@ export function makeCode(prefix, parts = 1) {
 }
 
 function emptyState() {
-  return { shifts: [], bookings: [], records: [], revokedKeys: {}, collectAttempts: {}, meta: {} };
+  return { shifts: [], bookings: [], records: [], revokedKeys: {}, collectAttempts: {}, loginAttempts: {}, meta: {} };
 }
 
 // Seed shifts are templates with a weekday + start/end time; they materialise
@@ -107,8 +107,9 @@ export function createDesk({ store, config, env = process.env, now = () => new D
     async listShifts({ from, to, skills } = {}) {
       return transact((state) => {
         let shifts = state.shifts.filter((s) => s.status === "open" && new Date(s.end) > now());
-        if (from) shifts = shifts.filter((s) => new Date(s.end) >= new Date(from));
-        if (to) shifts = shifts.filter((s) => new Date(s.start) <= new Date(to));
+        // Edge rule: a shift that only touches the window edge does not count.
+        if (from) shifts = shifts.filter((s) => new Date(s.end) > new Date(from));
+        if (to) shifts = shifts.filter((s) => new Date(s.start) < new Date(to));
         if (skills?.length) {
           const want = skills.map((x) => x.toLowerCase());
           shifts = shifts.filter((s) => (s.skills || []).some((k) => want.includes(k.toLowerCase())));
@@ -251,6 +252,21 @@ export function createDesk({ store, config, env = process.env, now = () => new D
         const b = state.bookings.find((x) => x.id === bookingId);
         if (!b) return { ok: false, reason: "No such booking." };
         if (b.status === "signed") return { ok: false, reason: "Record already signed for this booking." };
+        const shift = state.shifts.find((s) => s.id === b.shiftId);
+        if (status === "attended" && shift && new Date(shift.end) > now() && !config.sample) {
+          return { ok: false, reason: "That shift has not ended yet, so attendance can't be marked." };
+        }
+        // Cancelling frees the place once; setting back to booked retakes
+        // it only if there is room.
+        if (shift && b.status !== "cancelled" && status === "cancelled") {
+          shift.filled = Math.max(0, shift.filled - 1);
+          if (shift.status === "full" && shift.filled < shift.spots) shift.status = "open";
+        }
+        if (shift && b.status === "cancelled" && status === "booked") {
+          if (shift.filled >= shift.spots) return { ok: false, reason: "That shift is full now; the place was given away." };
+          shift.filled += 1;
+          if (shift.filled >= shift.spots) shift.status = "full";
+        }
         b.status = status;
         return { ok: true, booking: b };
       });
@@ -266,6 +282,9 @@ export function createDesk({ store, config, env = process.env, now = () => new D
         if (b.status !== "attended") return { ok: false, reason: "Mark the volunteer attended before signing." };
         const shift = state.shifts.find((s) => s.id === b.shiftId);
         if (!shift) return { ok: false, reason: "Shift for this booking is missing." };
+        if (new Date(shift.end) > now() && !config.sample) {
+          return { ok: false, reason: "That shift has not ended yet, so hours can't be signed." };
+        }
         if (hoursOverride != null &&
             (typeof hoursOverride !== "number" || !Number.isFinite(hoursOverride) ||
              hoursOverride <= 0 || hoursOverride > 24)) {
@@ -295,6 +314,29 @@ export function createDesk({ store, config, env = process.env, now = () => new D
       return transact((state) => {
         state.revokedKeys[kid || env.ERANOS_SIGNING_KID] = now().toISOString();
         return { ok: true, revokedKeys: state.revokedKeys };
+      });
+    },
+
+    // Staff login limit: 5 wrong passcodes/hour/visitor address.
+    async staffLoginAllowed(ip) {
+      const ipKey = createHash("sha256").update(String(ip || "unknown")).digest("hex").slice(0, 16);
+      return transact((state) => {
+        state.loginAttempts = state.loginAttempts || {};
+        const hourAgo = now().getTime() - 3600_000;
+        const attempts = (state.loginAttempts[ipKey] || []).filter((x) => x > hourAgo);
+        state.loginAttempts[ipKey] = attempts;
+        return attempts.length < 5;
+      });
+    },
+    async staffLoginFailed(ip) {
+      const ipKey = createHash("sha256").update(String(ip || "unknown")).digest("hex").slice(0, 16);
+      return transact((state) => {
+        state.loginAttempts = state.loginAttempts || {};
+        const hourAgo = now().getTime() - 3600_000;
+        const attempts = (state.loginAttempts[ipKey] || []).filter((x) => x > hourAgo);
+        attempts.push(now().getTime());
+        state.loginAttempts[ipKey] = attempts;
+        return { ok: true, attempts: attempts.length };
       });
     },
 

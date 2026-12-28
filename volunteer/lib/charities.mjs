@@ -39,3 +39,11 @@ export function charityBySlug(slug) {
 export function charityByOrigin(origin) {
   return CHARITIES.find((c) => c.origin === origin || c.devOrigin === origin) || null;
 }
+
+// Page limit: at most 4 charities per search (runtime budget is also
+// 4 partner calls/message, 1/partner). Returns refusal text or null.
+export function charityLimitRefusal(selectedSlugs, addingSlug) {
+  if (selectedSlugs.includes(addingSlug)) return null;
+  if (selectedSlugs.length >= 4) return "Up to 4 at a time.";
+  return null;
+}

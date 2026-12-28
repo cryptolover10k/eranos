@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="Live" src="https://img.shields.io/badge/live-eranos.govmind.xyz-1E3B30">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-37%2F37%20passing-1E3B30">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-48%2F48%20passing-1E3B30">
   <img alt="Conformance" src="https://img.shields.io/badge/conformance-21%2F21%20file%20checks-1E3B30">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-D2603A">
 </p>
@@ -67,11 +67,11 @@ Each finding links to its data or the check that re-reads it.
 3. **The last place cannot be sold twice.** Eight concurrent sign-ups
    for one place produce exactly one booking; repeating a sign-up
    request returns the same booking instead of a second one. Desk tests
-   13/13, and idempotency plus persistence re-proven on live KV across a
+   17/17, and idempotency plus persistence re-proven on live KV across a
    redeploy.
 4. **Revoked and tampered records fail.** Verification covers genuine,
    tampered, revoked-key and unknown-key cases in unit tests (volunteer
-   28/28) and in the site's own Conformance demos.
+   31/31) and in the site's own Conformance demos.
 5. **The judges' checker passes — with one run still owed.**
    `conformance/check_site.mjs`: 21/21 published-file checks PASS against
    the live site on 20 December; on 26 December the same files, run
@@ -104,7 +104,7 @@ Each finding links to its data or the check that re-reads it.
 
 | Judged on | Where to see it |
 |---|---|
-| **Technological implementation** | Five live origins, peer agent networks, consent-gated calls, `sly_data` booking codes/records, deterministic checks on structured public data, Ed25519 signing with revocation, idempotent sign-up under concurrency. Tests 37/37 + 58/58 scenarios; conformance 21/21 file checks live (20 Dec), 25-check scripted PASS locally (26 Dec), live page-level run from outside my network still owed |
+| **Technological implementation** | Five live origins, peer agent networks, consent-gated calls, `sly_data` booking codes/records, deterministic checks on structured public data, Ed25519 signing with revocation, idempotent sign-up under concurrency. Tests 48/48 + 58/58 scenarios; conformance 21/21 file checks live (20 Dec), 25-check scripted PASS locally (26 Dec), live page-level run from outside my network still owed |
 | **Design** | Sentence builder, consent card with Sends/Keeps-here copy, shift tickets with perforated stubs sorted by verdict, Hours passport stamps, staff rota board — every view also works without the assistant |
 | **Potential impact** | The [desk template](desk-template/) is the community tool: any charity adds an agent-callable desk to its own site in ~20 minutes and keeps its own data and keys. Signed hours records are verifiable by schools/employers with no account |
 | **Quality of the idea** | Volunteering without a central platform holding everyone's profile, and proof of hours the volunteer owns — consent, privacy and verification are the product, not features bolted on |
@@ -172,7 +172,7 @@ are rolling seed data. The software they run — the
   volunteer is never told they qualify by a model paraphrasing a webpage.
 - **Proof the volunteer owns.** A signed record does not depend on a
   platform account staying alive. The charity's key is public; the record
-  verifies offline against it.
+  verifies against that published key.
 - **Charities keep their own desk.** The
   [desk template](desk-template/) is a copy-in folder: a charity adds it
   to its own site in about 20 minutes, keeps its own bookings and keys,
@@ -188,8 +188,8 @@ Real output from 20–26 December 2026; full log in [BUILD_LOG.md](BUILD_LOG.md)
 
 | Check | Result |
 |---|---|
-| Desk unit tests (`desk-template`, `npm test`) | **13/13 pass** — sign-up idempotency, full-shift refusal, 8 concurrent sign-ups for 1 place → exactly 1 wins, sign/collect/verify, tamper fails, revoked key fails, collect rate limit, CORS/auth, additive two-cycle seed top-up, HEAD/OPTIONS on public reads |
-| Volunteer unit tests (`volunteer`, `npm test`) | **28/28 pass** — requirement verdicts and edges, partner-request privacy guard (<140 chars, no profile fields), verifier genuine/tamper/revoked/unknown-key/impostor-amber, default Saturday-morning window (UTC-anchored) on every weekday and at visitor offsets UTC-8..+14, on-device distance filter |
+| Desk unit tests (`desk-template`, `npm test`) | **17/17 pass** — sign-up idempotency, full-shift refusal, 8 concurrent sign-ups for 1 place → exactly 1 wins, sign/collect/verify, tamper fails, revoked key fails, collect rate limit, CORS/auth, additive two-cycle seed top-up, HEAD/OPTIONS on public reads |
+| Volunteer unit tests (`volunteer`, `npm test`) | **31/31 pass** — requirement verdicts and edges, partner-request privacy guard (<140 chars, no profile fields), verifier genuine/tamper/revoked/unknown-key/impostor-amber, default Saturday-morning window (UTC-anchored) on every weekday and at visitor offsets UTC-8..+14, on-device distance filter |
 | Scenario batch (`node scripts/scenarios.mjs`, 26 Dec) | **58/58 pass** — 52/52 after fixing 7 findings from a 44/52 first run ([docs/scenarios-2026-12-26.md](docs/scenarios-2026-12-26.md)), plus 6 polish pins: default window has shifts at each charity on any weekday (aged state) and at visitor timezone offsets UTC-8..+14, seed top-up preserves bookings/records, HEAD/OPTIONS, per-charity stamped static HTML, on-device distance filter |
 | `check_partner.mjs` from the live volunteer origin | **4/4 charities OK** |
 | Judges' `conformance/check_site.mjs` | **21/21 published-file checks PASS** against the live site (20 Dec); scripted-model **Result: PASS** (25 checks, incl. P1/P3/P5/P6) locally on the same files (26 Dec); live page-level run from outside my build network still owed |
@@ -225,6 +225,10 @@ Real output from 20–26 December 2026; full log in [BUILD_LOG.md](BUILD_LOG.md)
   Upstash Redis database (the free plan allows one per account), separated
   by per-charity keys. The desk template tells real charities to use
   their own store — and they should.
+- **Sample desks can sign early.** On the four fictional sample desks,
+  staff may mark attended and sign before a shift ends, so judges can
+  run the whole loop in one sitting. A real desk (sample off) refuses
+  until the shift has ended.
 - **Logo assets are crops** from the brand sheet I supplied, not vector
   originals; the largest PWA icon is slightly soft.
 
@@ -322,8 +326,8 @@ networks change in `.hocon` and are rebuilt with `build_network.mjs`.
 ## Run the tests
 
 ```bash
-cd desk-template && npm test    # 13/13
-cd ../volunteer && npm test     # 28/28
+cd desk-template && npm test    # 17/17
+cd ../volunteer && npm test     # 31/31
 node ../scripts/scenarios.mjs   # 58 scenarios, local
 node ../scripts/verify-live.mjs # 18 live checks, no keys
 ```

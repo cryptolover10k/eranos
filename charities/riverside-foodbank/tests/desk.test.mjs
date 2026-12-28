@@ -245,3 +245,53 @@ test("http: HEAD mirrors GET without body; OPTIONS preflight on public reads onl
   assert.equal(biz.status, 404);
   assert.equal(biz.headers["access-control-allow-origin"], undefined);
 });
+
+test("window edge: shift starting at window end is not listed", async () => {
+  const { desk } = makeDesk();
+  const all = await desk.listShifts();
+  const s = all.shifts[0];
+  const out = await desk.listShifts({ from: new Date(new Date(s.start) - 3600_000).toISOString(), to: s.start });
+  assert.ok(!out.shifts.some((x) => x.id === s.id));
+});
+
+test("desk rules: no early attended/sign on a real (non-sample) desk", async () => {
+  const store = new MemoryStore();
+  const keys = generateKeyPair();
+  const env = { ERANOS_SIGNING_PRIVATE_KEY: keys.privateKeyPkcs8, ERANOS_SIGNING_PUBLIC_KEY: keys.publicKeyRaw,
+    ERANOS_SIGNING_KID: "2026-12", ERANOS_STAFF_PASSCODE: "x" };
+  const desk = createDesk({ store, config: { ...config, sample: false }, env });
+  const shifts = (await desk.listShifts()).shifts;
+  const su = await desk.signUp({ shiftId: shifts[0].id, name: "A", phone: "07000000000", requestId: "r-early" });
+  assert.equal(su.ok, true);
+  const mark = await desk.staffMark(su.bookingId, "attended");
+  assert.equal(mark.ok, false);
+  assert.match(mark.reason, /not ended/);
+});
+
+test("desk rules: cancelling frees the place once; rebooking retakes it", async () => {
+  const { desk } = makeDesk();
+  const s = (await desk.listShifts()).shifts[0]; // spots: 1
+  const a = await desk.signUp({ shiftId: s.id, name: "A", phone: "07000000001", requestId: "r-a" });
+  assert.equal(a.ok, true);
+  const full = await desk.signUp({ shiftId: s.id, name: "B", phone: "07000000002", requestId: "r-b" });
+  assert.equal(full.ok, false);
+  await desk.staffMark(a.bookingId, "cancelled");
+  await desk.staffMark(a.bookingId, "cancelled"); // once only
+  const b = await desk.signUp({ shiftId: s.id, name: "B", phone: "07000000002", requestId: "r-b2" });
+  assert.equal(b.ok, true);
+  const back = await desk.staffMark(a.bookingId, "booked");
+  assert.equal(back.ok, false); // place given away
+});
+
+test("desk rules: staff login limited to 5 wrong passcodes an hour", async () => {
+  const { desk, env } = makeDesk();
+  const handle = createHandler({ desk, env });
+  for (let i = 0; i < 5; i++) {
+    const r = await handle({ method: "POST", path: "/api/staff/login", body: { passcode: "wrong" }, headers: {}, ip: "1.2.3.4" });
+    assert.equal(r.status, 401);
+  }
+  const blocked = await handle({ method: "POST", path: "/api/staff/login", body: { passcode: env.ERANOS_STAFF_PASSCODE }, headers: {}, ip: "1.2.3.4" });
+  assert.equal(blocked.status, 429);
+  const other = await handle({ method: "POST", path: "/api/staff/login", body: { passcode: env.ERANOS_STAFF_PASSCODE }, headers: {}, ip: "5.6.7.8" });
+  assert.equal(other.status, 200);
+});
