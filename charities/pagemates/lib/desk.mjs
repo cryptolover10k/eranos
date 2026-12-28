@@ -28,11 +28,11 @@ export function materialiseSeed(config, now = new Date(), cycles = 2) {
   return (config.seedShifts || []).flatMap((t) =>
     Array.from({ length: cycles }, (_, cycle) => {
     const start = nextWeekday(now, t.weekday, t.startTime);
-    start.setDate(start.getDate() + cycle * 7);
+    start.setUTCDate(start.getUTCDate() + cycle * 7);
     const end = new Date(start);
     const [eh, em] = t.endTime.split(":").map(Number);
-    end.setHours(eh, em, 0, 0);
-    if (end <= start) end.setDate(end.getDate() + 1);
+    end.setUTCHours(eh, em, 0, 0);
+    if (end <= start) end.setUTCDate(end.getUTCDate() + 1);
     return {
       id: `${t.slug}-${start.toISOString().slice(0, 10)}`,
       title: t.title,
@@ -54,10 +54,10 @@ export function materialiseSeed(config, now = new Date(), cycles = 2) {
 function nextWeekday(now, weekday, time) {
   const [h, m] = time.split(":").map(Number);
   const d = new Date(now);
-  d.setHours(h, m, 0, 0);
-  let add = (weekday - d.getDay() + 7) % 7;
+  d.setUTCHours(h, m, 0, 0);
+  let add = (weekday - d.getUTCDay() + 7) % 7;
   if (add === 0 && d <= now) add = 7;
-  d.setDate(d.getDate() + add);
+  d.setUTCDate(d.getUTCDate() + add);
   return d;
 }
 

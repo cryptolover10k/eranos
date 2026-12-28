@@ -58,6 +58,7 @@ main { flex: 1 1 640px; max-width: 1190px; padding: 40px 48px; min-width: 0; }
 button, .btn { font: 600 15px "DM Sans", sans-serif; border-radius: 999px; cursor: pointer;
   min-height: 46px; padding: 10px 22px; border: 1.5px solid transparent; text-decoration: none;
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
 button.primary, .btn.primary { background: var(--terra-btn); color: #fff; }
 button.primary:hover { background: #A13F24; }
 button.ghost, .btn.ghost { background: transparent; border-color: var(--grove); color: var(--grove); }

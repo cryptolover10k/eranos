@@ -931,7 +931,7 @@ function viewConformance(view) {
         <span class="mono">“${esc(request)}”</span> (${request.length} chars, time + skills only).
         No name, phone, profile field or booking code.</td></tr>
       <tr><td>7</td><td>Visible errors</td>
-        <td><p><button class="ghost" data-demo="invalid">Invalid network</button>
+        <td><p class="btn-row"><button class="ghost" data-demo="invalid">Invalid network</button>
         <button class="ghost" data-demo="cycle">Cycle a ↔ b</button>
         <button class="ghost" data-demo="budget">5th charity (over budget)</button>
         <button class="ghost" data-demo="unknown">Unknown desk (denied origin)</button>
@@ -1064,7 +1064,11 @@ function render() {
   // rerenders of the same route keep the visitor's place.
   if (route !== lastRoute) {
     lastRoute = route;
-    view.scrollIntoView({ block: "start" });
+    // Sidebar beside the page (desktop): scroll to the very top so the
+    // logo is never cut off. Menu above the page (phone, <=820px):
+    // scroll to the view top as before.
+    if (window.matchMedia("(min-width: 821px)").matches) window.scrollTo(0, 0);
+    else view.scrollIntoView({ block: "start" });
     const heading = view.querySelector("h1");
     if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
   }

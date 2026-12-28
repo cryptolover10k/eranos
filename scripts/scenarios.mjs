@@ -90,7 +90,7 @@ function makeDesk(overrides = {}) {
       requirements: [{ type: "min_age", value: 18, label: "18 or over" }] }],
     ...(overrides.config || {}),
   };
-  let clock = overrides.clock || new Date("2026-12-26T08:00:00"); // Sat, before shift
+  let clock = overrides.clock || new Date("2026-12-26T08:00:00Z"); // Sat, before shift
   const desk = createDesk({ store: new MemoryStore(), config, env, now: () => clock });
   return { desk, env, keys, config, setClock: (d) => { clock = d; } };
 }
@@ -172,7 +172,7 @@ await scenario("desk", "collect rate limit is per-IP and window expires", async 
   const { desk, setClock } = makeDesk(); const { booking } = await signedBooking(desk);
   for (let i = 0; i < 5; i++) await desk.collect({ bookingCode: "TST-SH-XXXX", phoneLast4: "0123", ip: "5.5.5.5" });
   assert.ok((await desk.collect({ bookingCode: booking.bookingId, phoneLast4: "0123", ip: "6.6.6.6" })).ok);
-  setClock(new Date("2026-12-26T09:30:00"));
+  setClock(new Date("2026-12-26T09:30:00Z"));
   assert.ok((await desk.collect({ bookingCode: booking.bookingId, phoneLast4: "0123", ip: "5.5.5.5" })).ok);
 });
 await scenario("desk", "sign before attended refused; double-sign refused", async () => {
@@ -204,14 +204,14 @@ await scenario("desk", "staff upsert rejects invalid shift (bad dates/spots/stat
 await scenario("desk", "seed rolls forward: after shift passes, next week materialises", async () => {
   const { desk, setClock } = makeDesk();
   const first = await firstShift(desk);
-  setClock(new Date("2026-12-27T10:00:00")); // Sunday, after Saturday shift
+  setClock(new Date("2026-12-27T10:00:00Z")); // Sunday, after Saturday shift
   const next = await firstShift(desk);
-  assert.ok(next && next.id !== first.id && new Date(next.end) > new Date("2026-12-27T10:00:00"));
+  assert.ok(next && next.id !== first.id && new Date(next.end) > new Date("2026-12-27T10:00:00Z"));
 });
 await scenario("desk", "seed materialise: overnight shift ends next day; sample labelled", () => {
   const [s] = materialiseSeed({ address: "x", lat: 0, lng: 0, seedShifts: [
     { slug: "night", title: "Night", weekday: 6, startTime: "22:00", endTime: "02:00", spots: 2 }] },
-    new Date("2026-12-26T08:00:00"));
+    new Date("2026-12-26T08:00:00Z"));
   assert.ok(new Date(s.end) > new Date(s.start) && s.sample === true);
 });
 
@@ -390,7 +390,7 @@ await scenario("polish", "seed top-up preserves bookings/records/filled and neve
   const b = await desk.signUp({ shiftId: s.id, name: "A B", phone: "07700900123", requestId: "r1" });
   await desk.staffMark(b.bookingId, "attended");
   assert.ok((await desk.staffSignRecord(b.bookingId)).ok);
-  setClock(new Date("2027-01-05T10:00:00")); // booked shift long past
+  setClock(new Date("2027-01-05T10:00:00Z")); // booked shift long past
   await desk.listShifts();
   const state = await desk.staffState();
   assert.equal(state.bookings.length, 1);

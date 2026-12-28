@@ -203,7 +203,7 @@ test("cancelled seed shift does not resurrect; invalid staff input refused", asy
 
 // Judge-ready polish 2026-12-26 regressions.
 test("seed top-up is additive: bookings, filled counts and records survive", async () => {
-  let clock = new Date("2026-12-26T08:00:00"); // Saturday, before the shift
+  let clock = new Date("2026-12-26T08:00:00Z"); // Saturday, before the shift
   const store = new MemoryStore();
   const { desk } = makeDesk(store, () => clock);
   const first = (await desk.listShifts()).shifts[0];
@@ -213,7 +213,7 @@ test("seed top-up is additive: bookings, filled counts and records survive", asy
   assert.ok((await desk.staffSignRecord(booked.bookingId)).ok);
   // A week later the booked shift is past; the next cycles must top up
   // without wiping the booking/record or duplicating shift ids.
-  clock = new Date("2027-01-03T10:00:00");
+  clock = new Date("2027-01-03T10:00:00Z");
   const out = await desk.listShifts();
   assert.ok(out.shifts.length >= 2 && out.shifts.every((x) => new Date(x.end) > clock));
   const state = await desk.staffState();
