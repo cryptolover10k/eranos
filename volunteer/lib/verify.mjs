@@ -145,7 +145,9 @@ export async function fetchKeyDoc(charityOrigin, fetchFn = fetch) {
     const url = new URL("/.well-known/eranos-signing-key.json", charityOrigin);
     // Never follow a redirect to another origin: the key must come from
     // the exact origin the record names.
-    const res = await fetchFn(url.href, { redirect: "error" });
+    const signal = typeof AbortSignal !== "undefined" && AbortSignal.timeout
+      ? AbortSignal.timeout(10000) : undefined;
+    const res = await fetchFn(url.href, { redirect: "error", signal });
     if (!res.ok) return null;
     if (res.url && new URL(res.url).origin !== url.origin) {
       // Loopback dev serves a known desk's key from its dev origin; that
