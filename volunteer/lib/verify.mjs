@@ -1,3 +1,5 @@
+import { CHARITIES, isLoopback } from "./charities.mjs";
+
 // Browser verifier for signed hours records (spec §3.3). Runs entirely on
 // the visitor's device: parse envelope, fetch the charity's published key,
 // check validity at issued_at and revocation, verify Ed25519 with WebCrypto
@@ -61,6 +63,30 @@ async function verifySignature(sigBytes, messageBytes, rawPublic) {
   }
 }
 
+// The signature proves WHICH WEBSITE signed; the reader must trust that
+// website. Refuse unless the key document names the same origin and charity
+// as the record, over https (loopback excepted for local dev).
+export function identityRefusal(record, keyDoc) {
+  let origin;
+  try { origin = new URL(record?.charity_origin); } catch {
+    return "The record does not name a valid charity origin.";
+  }
+  if (origin.protocol !== "https:" && !(origin.protocol === "http:" && isLoopback(origin.hostname))) {
+    return "The charity origin is not https, so this record can't be trusted.";
+  }
+  if (keyDoc.origin !== record.charity_origin) {
+    return "The key document's origin does not match the record's charity origin.";
+  }
+  if (keyDoc.charity !== record.charity_name) {
+    return "The key document's charity does not match the record's charity name.";
+  }
+  return null;
+}
+
+export function knownDesk(origin) {
+  return CHARITIES.find((c) => c.origin === origin || c.devOrigin === origin) || null;
+}
+
 // keyDoc may be null (unreachable) -> cant_check, never a guess.
 export async function verifyEnvelope(envelope, keyDoc) {
   if (!envelope || typeof envelope !== "object" || !envelope.record || typeof envelope.sig !== "string") {
@@ -70,6 +96,8 @@ export async function verifyEnvelope(envelope, keyDoc) {
   if (!keyDoc || !Array.isArray(keyDoc.keys)) {
     return { status: "cant_check", reason: "The charity's signing key could not be reached, so this record can't be checked right now.", record };
   }
+  const refusal = identityRefusal(record, keyDoc);
+  if (refusal) return { status: "not_genuine", reason: refusal, record };
   const key = keyDoc.keys.find((k) => k.kid === record.kid);
   if (!key) {
     return { status: "unknown_key", reason: `The charity does not publish a key with id ${record.kid}.`, record };
@@ -96,15 +124,37 @@ export async function verifyEnvelope(envelope, keyDoc) {
     ok = false;
   }
   const fp = await fingerprint(key.x).catch(() => "");
-  return ok
-    ? { status: "genuine", reason: "Signature valid.", record, key, fingerprint: fp }
-    : { status: "not_genuine", reason: "The signature does not match the record. Something was changed.", record, fingerprint: fp };
+  if (!ok) {
+    return { status: "not_genuine", reason: "The signature does not match the record. Something was changed.", record, fingerprint: fp };
+  }
+  const host = new URL(record.charity_origin).host;
+  const known = knownDesk(record.charity_origin);
+  if (known && known.name === record.charity_name) {
+    return { status: "genuine", reason: "Signature valid.", record, key, fingerprint: fp,
+      headline: `Genuine: signed by ${known.name} (${host})` };
+  }
+  // Valid signature, unknown website: never present the claimed charity
+  // name as proven. Amber result; not a normal passport stamp.
+  return { status: "unknown_website", record, key, fingerprint: fp,
+    headline: `Valid signature from ${host}. Eranos does not know this website. Check that it really belongs to the charity.`,
+    reason: "The signature is valid for that website's key, but Eranos does not know this website." };
 }
 
 export async function fetchKeyDoc(charityOrigin, fetchFn = fetch) {
   try {
-    const res = await fetchFn(new URL("/.well-known/eranos-signing-key.json", charityOrigin).href);
+    const url = new URL("/.well-known/eranos-signing-key.json", charityOrigin);
+    // Never follow a redirect to another origin: the key must come from
+    // the exact origin the record names.
+    const res = await fetchFn(url.href, { redirect: "error" });
     if (!res.ok) return null;
+    if (res.url && new URL(res.url).origin !== url.origin) {
+      // Loopback dev serves a known desk's key from its dev origin; that
+      // pair is the only allowed origin difference. Anything else is a
+      // redirect to another origin: refuse.
+      const known = knownDesk(url.origin);
+      const resOrigin = new URL(res.url).origin;
+      if (!known || (resOrigin !== known.origin && resOrigin !== known.devOrigin)) return null;
+    }
     return await res.json();
   } catch {
     return null;
@@ -113,8 +163,12 @@ export async function fetchKeyDoc(charityOrigin, fetchFn = fetch) {
 
 export async function verifyRecord(envelope, fetchFn = fetch) {
   const origin = envelope?.record?.charity_origin;
-  if (!origin || !/^https?:\/\//.test(origin)) {
+  let parsed;
+  try { parsed = new URL(origin); } catch {
     return { status: "not_genuine", reason: "The record does not name a charity origin.", record: envelope?.record };
+  }
+  if (parsed.protocol !== "https:" && !(parsed.protocol === "http:" && isLoopback(parsed.hostname))) {
+    return { status: "not_genuine", reason: "The charity origin is not https, so this record can't be trusted.", record: envelope?.record };
   }
   const keyDoc = await fetchKeyDoc(origin, fetchFn);
   return verifyEnvelope(envelope, keyDoc);

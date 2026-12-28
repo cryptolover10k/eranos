@@ -1,0 +1,7 @@
+impostor origin: https://impostor.example
+record claims:   Riverside Food Bank, 500 hours
+verdict status:  unknown_website
+headline shown:  Valid signature from impostor.example. Eranos does not know this website. Check that it really belongs to the charity.
+reason:          The signature is valid for that website's key, but Eranos does not know this website.
+verifyRecord:    unknown_website — Valid signature from impostor.example. Eranos does not know this website. Check that it really belongs to the charity.
+PASS: impostor gets amber unknown-website, not Genuine-as-Riverside

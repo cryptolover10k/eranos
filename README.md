@@ -71,7 +71,7 @@ Each finding links to its data or the check that re-reads it.
    redeploy.
 4. **Revoked and tampered records fail.** Verification covers genuine,
    tampered, revoked-key and unknown-key cases in unit tests (volunteer
-   24/24) and in the site's own Conformance demos.
+   28/28) and in the site's own Conformance demos.
 5. **The judges' checker passes — with one run still owed.**
    `conformance/check_site.mjs`: 21/21 published-file checks PASS against
    the live site on 20 December; on 26 December the same files, run
@@ -152,8 +152,11 @@ are rolling seed data. The software they run — the
    public key is published at `/.well-known/eranos-signing-key.json`.
 5. **Verify anywhere.** The volunteer keeps records in an Hours passport
    and can share a `/verify` link. Anyone can check the signature against
-   the charity's published key — genuine, not genuine, or can't check.
-   Change one character of the hours and verification fails.
+   the signing website's published key. The signature proves which
+   website signed; the reader must trust that website. Known desks verify
+   genuine by name and host; an unknown website with a valid signature is
+   amber, never presented as the claimed charity. Change one character
+   of the hours and verification fails.
 
 ![Results with verdicts](build-evidence/04-results.png)
 ![Hours passport](build-evidence/09-passport.png)
@@ -186,7 +189,7 @@ Real output from 20–26 December 2026; full log in [BUILD_LOG.md](BUILD_LOG.md)
 | Check | Result |
 |---|---|
 | Desk unit tests (`desk-template`, `npm test`) | **13/13 pass** — sign-up idempotency, full-shift refusal, 8 concurrent sign-ups for 1 place → exactly 1 wins, sign/collect/verify, tamper fails, revoked key fails, collect rate limit, CORS/auth, additive two-cycle seed top-up, HEAD/OPTIONS on public reads |
-| Volunteer unit tests (`volunteer`, `npm test`) | **24/24 pass** — requirement verdicts and edges, partner-request privacy guard (<140 chars, no profile fields), verifier genuine/tamper/revoked/unknown-key, default Saturday-morning window (UTC-anchored) on every weekday and at visitor offsets UTC-8..+14, on-device distance filter |
+| Volunteer unit tests (`volunteer`, `npm test`) | **28/28 pass** — requirement verdicts and edges, partner-request privacy guard (<140 chars, no profile fields), verifier genuine/tamper/revoked/unknown-key/impostor-amber, default Saturday-morning window (UTC-anchored) on every weekday and at visitor offsets UTC-8..+14, on-device distance filter |
 | Scenario batch (`node scripts/scenarios.mjs`, 26 Dec) | **58/58 pass** — 52/52 after fixing 7 findings from a 44/52 first run ([docs/scenarios-2026-12-26.md](docs/scenarios-2026-12-26.md)), plus 6 polish pins: default window has shifts at each charity on any weekday (aged state) and at visitor timezone offsets UTC-8..+14, seed top-up preserves bookings/records, HEAD/OPTIONS, per-charity stamped static HTML, on-device distance filter |
 | `check_partner.mjs` from the live volunteer origin | **4/4 charities OK** |
 | Judges' `conformance/check_site.mjs` | **21/21 published-file checks PASS** against the live site (20 Dec); scripted-model **Result: PASS** (25 checks, incl. P1/P3/P5/P6) locally on the same files (26 Dec); live page-level run from outside my build network still owed |
@@ -202,9 +205,14 @@ Real output from 20–26 December 2026; full log in [BUILD_LOG.md](BUILD_LOG.md)
 - **The four charities are fictional.** They are labelled samples with
   rolling seed shifts, built so the full loop can be judged. No real
   charity uses Eranos yet.
-- **A signed record proves the charity signed it, not that the hours
-  happened.** The volunteer name is self-typed at sign-up. The signature
-  makes records tamper-evident and attributable, not incorruptible.
+- **A signed record proves which website signed it, not that the hours
+  happened.** The reader must trust that website really belongs to the
+  charity. Eranos knows its four sample desks and names them; a valid
+  signature from any other website is shown amber — "Eranos does not know
+  this website" — never as the claimed charity, and is not added to the
+  passport as a normal stamp. The volunteer name is self-typed at
+  sign-up. The signature makes records tamper-evident and attributable,
+  not incorruptible.
 - **BYOK-first.** The assistant runs on the visitor's own router key
   (Connect with Otari/OpenRouter). I have not funded a no-key proxy yet;
   that is a deliberate, still-open decision, documented in
@@ -315,7 +323,7 @@ networks change in `.hocon` and are rebuilt with `build_network.mjs`.
 
 ```bash
 cd desk-template && npm test    # 13/13
-cd ../volunteer && npm test     # 24/24
+cd ../volunteer && npm test     # 28/28
 node ../scripts/scenarios.mjs   # 58 scenarios, local
 node ../scripts/verify-live.mjs # 18 live checks, no keys
 ```

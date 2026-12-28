@@ -1,0 +1,7 @@
+impostor origin: https://impostor.example
+record claims:   Riverside Food Bank, 500 hours
+verdict status:  genuine
+headline shown:  Genuine: signed by Riverside Food Bank
+reason:          Signature valid.
+verifyRecord:    genuine — Signature valid.
+FAIL: impostor is presented as genuine Riverside Food Bank

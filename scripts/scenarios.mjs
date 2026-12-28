@@ -226,10 +226,14 @@ function signedEnvelope() {
     publicKeyRaw: keys.publicKeyRaw, validFrom: "2026-12-20" });
   return { keys, record, envelope, doc };
 }
-await scenario("signing", "genuine envelope verifies (node + browser verifier)", async () => {
+await scenario("signing", "valid envelope: desk genuine, browser amber for unknown website", async () => {
   const { envelope, doc } = signedEnvelope();
   assert.equal(verifyEnvelope(envelope, doc).status, "genuine");
-  assert.equal((await verifyBrowser(envelope, doc)).status, "genuine");
+  // test-charity.example is not a known desk: valid signature, amber result,
+  // never presented as the claimed charity (item 1 impostor fix).
+  const browser = await verifyBrowser(envelope, doc);
+  assert.equal(browser.status, "unknown_website");
+  assert.match(browser.headline, /Eranos does not know this website/);
 });
 await scenario("signing", "tampered hours/name/date each fail", () => {
   const { envelope, doc } = signedEnvelope();

@@ -101,7 +101,7 @@ fixed with two-cycle rolling seeds that preserve real bookings.
 - The full loop is proven live, not mocked: sign up on a charity
   origin, staff sign the record, collect it, verify **genuine**;
   tamper with the hours and it verifies **not genuine**.
-- Evidence, all re-runnable: desk tests 13/13, volunteer tests 24/24,
+- Evidence, all re-runnable: desk tests 13/13, volunteer tests 28/28,
   scenario batch 58/58, `node scripts/verify-live.mjs` 18/18 across
   all five origins, `check_partner` 4/4, and the judges'
   `conformance/check_site.mjs` at 21/21 published-file checks against

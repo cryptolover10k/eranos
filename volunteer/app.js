@@ -165,16 +165,16 @@ export class App {
   static async importRecords(envelopes) {
     let added = 0, refused = 0;
     for (const env of envelopes) {
-      const verdict = await verifyRecord(env, (url) => {
+      const verdict = await verifyRecord(env, (url, opts) => {
         // Records name the production origin; on loopback, fetch the dev key.
         const charity = charityByOrigin(env.record.charity_origin);
         const target = charity ? `${App.originOf(charity)}/.well-known/eranos-signing-key.json` : url;
-        return fetch(target);
+        return fetch(target, opts);
       });
       if (verdict.status === "genuine") added += Store.saveRecords([env]);
       else refused++;
     }
-    Store.logActivity({ kind: "records", text: `Saved ${added} signed record(s); refused ${refused}.` });
+    Store.logActivity({ kind: "records", text: `Saved ${added} signed record(s); refused ${refused} (unknown-website records are not added as stamps).` });
     App.rerender();
     return { ok: true, added, refused };
   }
@@ -769,14 +769,15 @@ async function viewPassport(view) {
       <div id="verify-result" aria-live="polite"></div>
     </section>`;
   records.forEach(async (e, i) => {
-    const verdict = await verifyRecord(e, (url) => {
+    const verdict = await verifyRecord(e, (url, opts) => {
       const charity = charityByOrigin(e.record.charity_origin);
-      return fetch(charity ? `${App.originOf(charity)}/.well-known/eranos-signing-key.json` : url);
+      return fetch(charity ? `${App.originOf(charity)}/.well-known/eranos-signing-key.json` : url, opts);
     });
     const tag = view.querySelector(`[data-stamp-status="${i}"]`);
     const stamp = view.querySelector(`[data-stamp="${i}"]`);
     if (!tag) return;
     if (verdict.status === "genuine") { tag.className = "tag meets"; tag.textContent = "✓ Signature valid"; }
+    else if (verdict.status === "unknown_website") { tag.className = "tag ask_first"; tag.textContent = "Website not known to Eranos"; stamp?.classList.add("greyed"); }
     else if (verdict.status === "cant_check") { tag.className = "tag ask_first"; tag.textContent = "Can't check right now"; }
     else { tag.className = "tag error"; tag.textContent = "Can't verify"; stamp?.classList.add("greyed"); }
   });
@@ -800,12 +801,12 @@ async function viewPassport(view) {
     box.innerHTML = "<p>Checking…</p>";
     const parts = [];
     for (const env of envelopes) {
-      const v = await verifyRecord(env, (url) => {
+      const v = await verifyRecord(env, (url, opts) => {
         const charity = charityByOrigin(env.record.charity_origin);
-        return fetch(charity ? `${App.originOf(charity)}/.well-known/eranos-signing-key.json` : url);
+        return fetch(charity ? `${App.originOf(charity)}/.well-known/eranos-signing-key.json` : url, opts);
       });
       parts.push(`<div class="result-box ${v.status}">
-        <h3>${v.status === "genuine" ? `✓ Genuine: signed by ${esc(env.record.charity_name)}`
+        <h3>${v.headline ? esc(v.headline)
           : v.status === "cant_check" ? "Can't check" : "✕ Not genuine"}</h3>
         <p>${esc(v.reason)}</p>
         <p>${esc(env.record.volunteer_name)} · ${esc(env.record.shift_title)} · ${env.record.hours} hours · ${esc(env.record.date)}</p>

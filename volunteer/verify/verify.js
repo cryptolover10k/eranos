@@ -11,16 +11,16 @@ async function show(envelopes) {
   box.innerHTML = "<p>Checking…</p>";
   const parts = [];
   for (const env of envelopes) {
-    const v = await verifyRecord(env, (url) => {
+    const v = await verifyRecord(env, (url, opts) => {
       // On loopback, sample charities serve their key from the dev origin.
       const charity = charityByOrigin(env.record.charity_origin);
       const local = ["localhost", "127.0.0.1", "::1"].includes(location.hostname);
       return fetch(charity && local
-        ? `${charity.devOrigin}/.well-known/eranos-signing-key.json` : url);
+        ? `${charity.devOrigin}/.well-known/eranos-signing-key.json` : url, opts);
     });
     const r = env.record;
     parts.push(`<div class="result-box ${v.status}">
-      <h3>${v.status === "genuine" ? `✓ Genuine: signed by ${esc(r.charity_name)}`
+      <h3>${v.headline ? esc(v.headline)
         : v.status === "cant_check" ? "Can't check"
         : v.status === "unknown_key" ? "✕ Not genuine (unknown key)" : "✕ Not genuine"}</h3>
       <p>${esc(v.reason)}</p>

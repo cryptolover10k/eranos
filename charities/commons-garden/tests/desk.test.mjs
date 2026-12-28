@@ -99,6 +99,9 @@ test("sign, collect, verify round-trip; tamper and revoke fail", async () => {
 
   const doc = await desk.signingKeyDocument();
   assert.equal(verifyEnvelope(collected.records[0], doc).status, "genuine");
+  // Identity: key doc must name the same origin and charity as the record.
+  assert.equal(verifyEnvelope(collected.records[0], { ...doc, origin: "https://impostor.example" }).status, "not_genuine");
+  assert.equal(verifyEnvelope(collected.records[0], { ...doc, charity: "Impostor Charity" }).status, "not_genuine");
 
   const tampered = structuredClone(collected.records[0]);
   tampered.record.hours = 30;

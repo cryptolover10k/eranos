@@ -35,6 +35,31 @@ export function signRecord(record, privateKeyPkcs8Base64url) {
   return { record, sig: base64url(sign(null, bytes, key)) };
 }
 
+function isLoopbackHost(hostname) {
+  return ["localhost", "127.0.0.1", "::1", "[::1]"].includes(hostname);
+}
+
+// The signature proves WHICH WEBSITE signed. Refuse unless the key document
+// itself names the same origin and charity as the record, over https
+// (loopback excepted for local dev). An impostor's own key on their own
+// origin must never verify as a known charity.
+export function identityRefusal(record, keyDoc) {
+  let origin;
+  try { origin = new URL(record?.charity_origin); } catch {
+    return "Record does not name a valid charity origin.";
+  }
+  if (origin.protocol !== "https:" && !(origin.protocol === "http:" && isLoopbackHost(origin.hostname))) {
+    return "Charity origin is not https.";
+  }
+  if (keyDoc.origin !== record.charity_origin) {
+    return "Key document origin does not match the record's charity origin.";
+  }
+  if (keyDoc.charity !== record.charity_name) {
+    return "Key document charity does not match the record's charity name.";
+  }
+  return null;
+}
+
 // Verify an envelope against a published key document (§3.3).
 // Returns {status: "genuine"|"not_genuine"|"cant_check", reason, key?}
 export function verifyEnvelope(envelope, keyDoc) {
@@ -45,6 +70,8 @@ export function verifyEnvelope(envelope, keyDoc) {
   if (!keyDoc || !Array.isArray(keyDoc.keys)) {
     return { status: "cant_check", reason: "Signing key document unavailable." };
   }
+  const refusal = identityRefusal(record, keyDoc);
+  if (refusal) return { status: "not_genuine", reason: refusal, record };
   const key = keyDoc.keys.find((k) => k.kid === record.kid);
   if (!key) return { status: "not_genuine", reason: `Unknown key id ${record.kid}.` };
   const issued = Date.parse(record.issued_at);

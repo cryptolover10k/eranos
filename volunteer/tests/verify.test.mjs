@@ -57,3 +57,33 @@ test("passport export parses back (array or single)", () => {
   assert.deepEqual(parseEnvelopes(JSON.stringify([envelope])), [envelope]);
   assert.deepEqual(parseEnvelopes(JSON.stringify(envelope)), [envelope]);
 });
+
+test("impostor origin with a known charity's name is amber, never genuine-as-known", async () => {
+  const impKeys = generateKeyPair();
+  const impRecord = { ...record, charity_origin: "https://impostor.example", hours: 500 };
+  const impEnv = signRecord(impRecord, impKeys.privateKeyPkcs8);
+  const impDoc = keyDocument({ charity: "Riverside Food Bank", origin: impRecord.charity_origin,
+    kid: "2026-12", publicKeyRaw: impKeys.publicKeyRaw, validFrom: "2026-12-01" });
+  const r = await verifyEnvelope(impEnv, impDoc);
+  assert.equal(r.status, "unknown_website");
+  assert.match(r.headline, /Valid signature from impostor\.example\. Eranos does not know this website\./);
+  assert.doesNotMatch(r.headline, /Genuine: signed by Riverside Food Bank/);
+});
+
+test("key document with a different origin is refused", async () => {
+  const wrongOrigin = { ...keyDoc, origin: "https://elsewhere.example" };
+  assert.equal((await verifyEnvelope(envelope, wrongOrigin)).status, "not_genuine");
+});
+
+test("key document with a different charity is refused", async () => {
+  const wrongCharity = { ...keyDoc, charity: "Paws Shelter" };
+  assert.equal((await verifyEnvelope(envelope, wrongCharity)).status, "not_genuine");
+});
+
+test("known desk headline names the website; http non-loopback refused", async () => {
+  const r = await verifyEnvelope(envelope, keyDoc);
+  assert.equal(r.headline, "Genuine: signed by Riverside Food Bank (riverside-foodbank.govmind.xyz)");
+  const { verifyRecord } = await import("../lib/verify.mjs");
+  const httpEnv = { record: { ...record, charity_origin: "http://riverside-foodbank.govmind.xyz" }, sig: envelope.sig };
+  assert.equal((await verifyRecord(httpEnv, async () => { throw new Error("must not fetch"); })).status, "not_genuine");
+});
